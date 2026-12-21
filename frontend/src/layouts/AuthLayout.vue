@@ -2,12 +2,17 @@
 // AuthLayout: full-viewport blurred background with a centred card stage
 // for the auth flows (Login / Register / ResetPassword / Setup). Bottom
 // bar is the shared AuthFooter.
-import { onMounted } from "vue";
+import { computed, onMounted } from "vue";
+import { useRoute } from "vue-router";
 import LoginStatusWidget from "@/arena/components/LoginStatusWidget.vue";
 import NotificationHost from "@/components/Notifications/NotificationHost.vue";
 import AuthFooter from "@/components/shared/AuthFooter.vue";
 import { installBreakpointAttribute } from "@/composables/useBreakpoint";
 import { useInputModality } from "@/composables/useInputModality";
+import { ROUTES } from "@/plugins/routeNames";
+
+const route = useRoute();
+const isLoginRoute = computed(() => route.name === ROUTES.LOGIN);
 
 // The auth / setup flow runs under THIS layout, not AppLayout, so it must
 // install the same `<html>` mirrors. Without them no `data-bp` responsive
@@ -23,7 +28,7 @@ onMounted(installInputModality);
     <div class="r-auth__bg" />
     <main class="r-auth__stage">
       <div class="r-auth__column">
-        <LoginStatusWidget />
+        <LoginStatusWidget v-if="isLoginRoute" />
         <router-view />
       </div>
     </main>
