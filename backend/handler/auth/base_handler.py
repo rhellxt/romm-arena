@@ -239,7 +239,9 @@ class AuthHandler:
         )
         return token
 
-    def send_password_reset_link(self, user: Any) -> None:
+    def send_password_reset_link(
+        self, user: Any, accept_language: str | None = None
+    ) -> None:
         """Email the user a reset link, or log it for an admin to pass on."""
         # ROMM_BASE_URL alone, so a forged Host header can't point it elsewhere.
         base_url = reset_link_base_url()
@@ -258,16 +260,16 @@ class AuthHandler:
             return
 
         token = self.generate_password_reset_token(user)
+        from arena.i18n import format_password_reset_email
+
+        subject, body = format_password_reset_email(
+            username=user.username,
+            reset_url=f"{base_url}/reset-password?token={token}",
+            expires_minutes=self.reset_passwd_token_expires_in_minutes,
+            accept_language=accept_language,
+        )
         try:
-            send_email(
-                user.email,
-                "Reset your RomM password",
-                f"Someone asked to reset the password of your RomM account, "
-                f"{user.username}.\n\nChoose a new one within "
-                f"{self.reset_passwd_token_expires_in_minutes} minutes here:\n"
-                f"{base_url}/reset-password?token={token}\n\n"
-                "If it wasn't you, ignore this email and your password stays as it is.",
-            )
+            send_email(user.email, subject, body)
         except EmailError as exc:
             log.error(
                 f"Could not email the reset link to {hl(user.username, color=CYAN)}: {exc}"

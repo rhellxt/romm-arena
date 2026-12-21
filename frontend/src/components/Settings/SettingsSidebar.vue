@@ -149,6 +149,12 @@ const groups = computed<Group[]>(() => {
           visible: scopes.value.includes("users.write"),
         },
         {
+          icon: "mdi-tune-variant",
+          label: t("arena.nav.customization"),
+          to: { name: ROUTES.ARENA_SETTINGS },
+          visible: scopes.value.includes("users.write"),
+        },
+        {
           icon: "mdi-access-point",
           label: t("activity.active-sessions"),
           to: { name: ROUTES.ACTIVITY },

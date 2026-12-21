@@ -1,0 +1,27 @@
+# Generic Coturn configuration example for RomM Arena WebRTC Netplay.
+# Copy to turnserver.conf and fill in your public domain/IP and credentials.
+
+listening-port=3478
+fingerprint
+lt-cred-mech
+
+# Replace with your public domain (e.g. arcade.example.com)
+realm=arcade.example.com
+server-name=arcade.example.com
+
+# Replace with your static credentials (matching config.yml emulatorjs.netplay.ice_servers)
+user=netplay:CHANGE_ME_STRONG_TURN_PASSWORD
+
+# Uncomment and set your public IP (or public_ip/local_ip behind NAT)
+# external-ip=203.0.113.10/192.168.1.10
+
+# UDP media relay port range (forward these UDP ports + 3478 TCP/UDP on your router)
+min-port=49152
+max-port=49252
+
+no-multicast-peers
+no-cli
+no-loopback-peers
+denied-peer-ip=10.0.0.0-10.255.255.255
+denied-peer-ip=172.16.0.0-172.31.255.255
+denied-peer-ip=192.168.0.0-192.168.255.255

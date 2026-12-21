@@ -489,7 +489,11 @@ def request_password_reset(
         background_tasks.add_task(
             _record_password_reset_request, client_ip(request), user
         )
-        background_tasks.add_task(auth_handler.send_password_reset_link, user)
+        background_tasks.add_task(
+            auth_handler.send_password_reset_link,
+            user,
+            request.headers.get("accept-language"),
+        )
     else:
         log.warning(
             f"Reset password link requested for a user {hl(username, color=CYAN)}, but that username does not exist."

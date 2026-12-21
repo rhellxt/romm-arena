@@ -32,6 +32,9 @@ export const ROUTES = {
   CLIENT_API_TOKENS: "client-api-tokens",
   DEVICES: "devices",
   ADMINISTRATION: "administration",
+  ARENA_SETTINGS: "arena-settings",
+  ARENA_STATUS: "arena-status",
+  ARENA_GUIDE: "arena-guide",
   SERVER_STATS: "server-stats",
   LOGS: "logs",
   PAIR: "pair",
@@ -54,6 +57,7 @@ export const ROUTE_SCOPES: Partial<Record<RouteName, readonly string[]>> = {
   [ROUTES.SCAN_SETTINGS]: ["platforms.write"],
   [ROUTES.CONVERSION_SETTINGS]: ["platforms.write"],
   [ROUTES.ADMINISTRATION]: ["users.write"],
+  [ROUTES.ARENA_SETTINGS]: ["users.write"],
   [ROUTES.LOGS]: ["logs.read"],
 };
 
@@ -63,6 +67,7 @@ const authExemptRoutes = [
   ROUTES.RESET_PASSWORD,
   ROUTES.REGISTER,
   ROUTES.PAIR,
+  ROUTES.ARENA_STATUS,
 ] as const;
 
 type AuthExemptRoute = (typeof authExemptRoutes)[number];

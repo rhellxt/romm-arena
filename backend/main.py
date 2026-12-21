@@ -28,6 +28,8 @@ from config import (
     ROMM_SESSION_SECURE_COOKIE,
     cors_allow_credentials,
 )
+from arena.db import ensure_arena_tables
+from arena.router import router as arena_router
 from endpoints.activity import router as activity_router
 from endpoints.audit_events import router as audit_events_router
 from endpoints.auth import router as auth_router
@@ -90,19 +92,27 @@ logging.config.dictConfig(LOGGING_CONFIG)
 async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     async with initialize_context():
         app.state.httpx_client = ctx_httpx_client.get()
+        ensure_arena_tables()
         await start_restart_grace()
 
         # Relay backend log lines to admin Socket.IO clients in real time.
         log_forwarder_task: asyncio.Task[None] | None = None
+        rankings_collector_task: asyncio.Task[None] | None = None
         if not IS_PYTEST_RUN:
+            from arena.rankings_service import start_rankings_collector
             from endpoints.sockets.logs import start_log_forwarder
 
             log_forwarder_task = asyncio.create_task(start_log_forwarder())
+            rankings_collector_task = asyncio.create_task(start_rankings_collector())
 
         try:
             yield
         finally:
             await activity_handler.flush_refresh()
+            if rankings_collector_task is not None:
+                rankings_collector_task.cancel()
+                with suppress(asyncio.CancelledError):
+                    await rankings_collector_task
             if log_forwarder_task is not None:
                 log_forwarder_task.cancel()
                 # Await the cancellation so the forwarder's cleanup (pubsub
@@ -236,6 +246,7 @@ app.include_router(netplay_router, prefix="/api")
 app.include_router(permissions_router, prefix="/api")
 app.include_router(memory_cards_router, prefix="/api")
 app.include_router(streaming_router, prefix="/api")
+app.include_router(arena_router, prefix="/api")
 
 app.mount("/ws", socket_handler.socket_app)
 app.mount("/netplay", netplay_socket_handler.socket_app)

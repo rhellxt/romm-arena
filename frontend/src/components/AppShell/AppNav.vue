@@ -11,8 +11,13 @@
 // destinations: they live in the user menu's Library group, keeping the
 // primary nav focused on browsing destinations.
 import { useWindowScroll } from "@vueuse/core";
+import { storeToRefs } from "pinia";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
+import { useRoute } from "vue-router";
+import NetplayIcon from "@/arena/components/NetplayIcon.vue";
+import { useNetplayLobbyStore } from "@/arena/netplayLobbyStore";
+import { useArenaStore } from "@/arena/store";
 import ConvertingIndicator from "@/components/AppShell/ConvertingIndicator.vue";
 import ScanningIndicator from "@/components/AppShell/ScanningIndicator.vue";
 import UserMenu from "@/components/AppShell/UserMenu.vue";
@@ -21,16 +26,63 @@ import { useBreakpoint } from "@/composables/useBreakpoint";
 import { useNavDestinations } from "@/composables/useNavDestinations";
 import { useNavGlass } from "@/composables/useNavGlass";
 import { useNavTitle } from "@/composables/useNavTitle";
-import { RSegmentedControl, RImage } from "@/lib";
+import { RIcon, RSegmentedControl, RImage } from "@/lib";
 
 defineOptions({ inheritAttrs: false });
 
 const { navEl, collapsedTitle } = useNavTitle();
 const { t } = useI18n();
+const route = useRoute();
 const { smAndDown } = useBreakpoint();
+const { config: arenaConfig } = storeToRefs(useArenaStore());
+const netplayLobby = useNetplayLobbyStore();
 
-// Primary destinations + active-tab logic shared with BottomNav.
-const { destinations: tabs, activeId: activeTab } = useNavDestinations();
+// Primary destinations + Arena Status, Guide & Netplay integrated into the desktop top pill.
+const { destinations: baseTabs, activeId: baseActiveTab } = useNavDestinations();
+
+const tabs = computed(() => [
+  ...baseTabs.value,
+  {
+    id: "arena-status",
+    label: t("arena.nav.status"),
+    ariaLabel: t("arena.nav.status"),
+    icon: "mdi-poll",
+    to: "/status",
+  },
+  ...(arenaConfig.value.guide_enabled
+    ? [
+        {
+          id: "arena-guide",
+          label: t("arena.nav.guide"),
+          ariaLabel: t("arena.nav.guide"),
+          icon: "mdi-book-open-variant-outline",
+          to: "/guide",
+        },
+      ]
+    : []),
+  {
+    id: "arena-netplay",
+    label: t("arena.nav.netplay"),
+    ariaLabel: t("arena.nav.netplay"),
+    icon: "mdi-controller-classic-outline",
+  },
+]);
+
+function onTabSelect(id: string) {
+  if (id === "arena-netplay") {
+    netplayLobby.openModal();
+  }
+}
+
+const activeTab = computed(() => {
+  if (route.path === "/status" || route.path.startsWith("/status/")) {
+    return "arena-status";
+  }
+  if (route.path === "/guide" || route.path.startsWith("/guide/")) {
+    return "arena-guide";
+  }
+  return baseActiveTab.value;
+});
 
 // At the top of the page the navbar is fully transparent so the page
 // bg / cover art reads cleanly. Once the user scrolls, a `::before`
@@ -57,20 +109,56 @@ const scrolled = computed(
   >
     <nav class="r-nav">
       <router-link to="/" class="r-nav__logo" :aria-label="t('common.home')">
-        <RImage
-          src="/assets/isotipo.svg"
-          alt="RomM isotipo"
-          aria-hidden="true"
-          class="r-nav__logo-mark"
-          :width="32"
-        />
-        <RImage
-          src="/assets/logotipo.svg"
-          alt="RomM logotipo"
-          aria-hidden="true"
-          class="r-nav__logo-word"
-          :width="70"
-        />
+        <template v-if="arenaConfig.logo_url">
+          <RImage
+            :src="arenaConfig.logo_url"
+            :alt="arenaConfig.instance_title"
+            aria-hidden="true"
+            class="r-nav__logo-mark r-nav__logo-custom"
+            :width="32"
+          />
+          <span class="r-nav__brand-text">
+            <span class="r-nav__logo-title">{{ arenaConfig.instance_title }}</span>
+            <span
+              v-if="arenaConfig.instance_subtitle"
+              class="r-nav__logo-subtitle"
+            >
+              {{ arenaConfig.instance_subtitle }}
+            </span>
+          </span>
+        </template>
+        <template v-else>
+          <RImage
+            src="/assets/isotipo.svg"
+            alt="RomM isotipo"
+            aria-hidden="true"
+            class="r-nav__logo-mark"
+            :width="32"
+          />
+          <span
+            v-if="
+              arenaConfig.instance_title &&
+              arenaConfig.instance_title !== 'RomM'
+            "
+            class="r-nav__brand-text"
+          >
+            <span class="r-nav__logo-title">{{ arenaConfig.instance_title }}</span>
+            <span
+              v-if="arenaConfig.instance_subtitle"
+              class="r-nav__logo-subtitle"
+            >
+              {{ arenaConfig.instance_subtitle }}
+            </span>
+          </span>
+          <RImage
+            v-else
+            src="/assets/logotipo.svg"
+            alt="RomM logotipo"
+            aria-hidden="true"
+            class="r-nav__logo-word"
+            :width="70"
+          />
+        </template>
       </router-link>
 
       <span
@@ -87,7 +175,14 @@ const scrolled = computed(
           :items="tabs"
           variant="tab"
           :aria-label="t('common.primary-navigation')"
-        />
+          @update:model-value="onTabSelect"
+        >
+          <template #item="{ item }">
+            <NetplayIcon v-if="item.id === 'arena-netplay'" :size="17" />
+            <RIcon v-else-if="item.icon" :icon="item.icon" :size="16" />
+            <span class="r-segmented-control__label">{{ item.label }}</span>
+          </template>
+        </RSegmentedControl>
       </div>
 
       <div class="r-nav__right">
@@ -235,8 +330,48 @@ html[data-bp~="sm-and-down"] .r-nav__center {
 
 /* The wordmark stays on the tablet range but drops on the tightest
    phones so the isotipo + user cluster have room. */
-html[data-bp~="xs"] .r-nav__logo-word {
+html[data-bp~="xs"] .r-nav__logo-word,
+html[data-bp~="xs"] .r-nav__brand-text {
   display: none;
+}
+
+.r-nav__logo-custom {
+  object-fit: contain;
+  max-height: 32px;
+  border-radius: 6px;
+}
+
+.r-nav__brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.r-nav__logo-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: linear-gradient(90deg, #00ffff 0%, #c084fc 55%, #ff4fa3 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  white-space: nowrap;
+}
+
+html:not([data-arena-theme="neon"]) .r-nav__logo-title {
+  background: none;
+  color: var(--r-color-fg-heading);
+}
+
+.r-nav__logo-subtitle {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--r-color-fg-muted);
+  white-space: nowrap;
+  margin-top: 2px;
 }
 html[data-bp~="xs"] .r-nav__right {
   gap: var(--r-space-2);

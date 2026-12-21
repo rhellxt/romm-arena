@@ -1,0 +1,160 @@
+"""FastAPI router for RomM Arena endpoints (/api/arena/*)."""
+
+from typing import Any
+
+from fastapi import APIRouter, File, HTTPException, Request, UploadFile, status
+from fastapi.responses import FileResponse
+
+from arena import ARENA_VERSION
+from arena.presence import PresenceHeartbeatPayload, update_presence
+from arena.rankings_service import get_rankings
+from arena.settings_service import (
+    ArenaConfigResponse,
+    ArenaSettingsUpdate,
+    delete_arena_logo,
+    get_arena_config,
+    get_arena_logo_path,
+    save_arena_logo,
+    update_arena_settings,
+)
+from arena.status_service import get_status_payload, list_open_netplay_rooms
+from decorators.auth import protected_route
+from handler.auth.constants import Scope
+from utils import get_version
+
+router = APIRouter(prefix="/arena", tags=["arena"])
+
+
+def _require_status_access(request: Request) -> None:
+    config = get_arena_config()
+    if config.public_status_enabled:
+        return
+    if not getattr(request.user, "is_authenticated", False):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Public status dashboard is disabled.",
+        )
+
+
+@router.get("/health")
+async def arena_health() -> dict[str, str]:
+    """Return health and version metadata for the RomM Arena extension layer."""
+    return {
+        "status": "ok",
+        "module": "romm-arena",
+        "arena_version": ARENA_VERSION,
+        "upstream_version": get_version(),
+    }
+
+
+@router.get("/config", response_model=ArenaConfigResponse)
+def arena_config() -> ArenaConfigResponse:
+    """Return public branding, theme, and feature flags for RomM Arena."""
+    return get_arena_config()
+
+
+@protected_route(
+    router.patch,
+    "/settings",
+    scopes=[Scope.USERS_WRITE],
+    response_model=ArenaConfigResponse,
+)
+def arena_update_settings(
+    request: Request,
+    payload: ArenaSettingsUpdate,
+) -> ArenaConfigResponse:
+    """Update RomM Arena branding and theme settings (admin only)."""
+    return update_arena_settings(payload)
+
+
+@protected_route(
+    router.post,
+    "/logo",
+    scopes=[Scope.USERS_WRITE],
+    response_model=ArenaConfigResponse,
+)
+async def arena_upload_logo(
+    request: Request,
+    file: UploadFile = File(...),
+) -> ArenaConfigResponse:
+    """Upload a custom instance logo (admin only)."""
+    return await save_arena_logo(file)
+
+
+@protected_route(
+    router.delete,
+    "/logo",
+    scopes=[Scope.USERS_WRITE],
+    response_model=ArenaConfigResponse,
+)
+def arena_delete_logo(request: Request) -> ArenaConfigResponse:
+    """Remove the custom instance logo (admin only)."""
+    return delete_arena_logo()
+
+
+@router.get("/logo")
+def arena_get_logo() -> FileResponse:
+    """Serve the uploaded custom instance logo."""
+    logo_path = get_arena_logo_path()
+    if logo_path is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No custom logo configured.",
+        )
+    return FileResponse(
+        path=logo_path,
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
+
+
+@router.post("/presence", status_code=status.HTTP_204_NO_CONTENT)
+async def arena_presence(
+    request: Request,
+    payload: PresenceHeartbeatPayload,
+) -> None:
+    """Record or clear real-time presence for the authenticated user's tab."""
+    if not getattr(request.user, "is_authenticated", False) or getattr(
+        request.user, "is_kiosk_guest", False
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required.",
+        )
+    await update_presence(
+        user_id=int(request.user.id),
+        username=str(request.user.username),
+        avatar_path=str(getattr(request.user, "avatar_path", "") or ""),
+        payload=payload,
+    )
+
+
+@router.get("/status")
+async def arena_status(request: Request) -> dict[str, Any]:
+    """Return live status dashboard payload (public if enabled in Arena settings)."""
+    _require_status_access(request)
+    return await get_status_payload()
+
+
+@router.get("/rankings")
+async def arena_rankings(request: Request) -> dict[str, Any]:
+    """Return Daily, Weekly, and Monthly activity rankings."""
+    _require_status_access(request)
+    username: str | None = None
+    if getattr(request.user, "is_authenticated", False) and not getattr(
+        request.user, "is_kiosk_guest", False
+    ):
+        username = str(request.user.username)
+    return get_rankings(username=username)
+
+
+@router.get("/netplay/rooms")
+async def arena_netplay_rooms(request: Request) -> dict[str, Any]:
+    """List open Netplay rooms across all games for authenticated users."""
+    if not getattr(request.user, "is_authenticated", False) or getattr(
+        request.user, "is_kiosk_guest", False
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required.",
+        )
+    return await list_open_netplay_rooms()

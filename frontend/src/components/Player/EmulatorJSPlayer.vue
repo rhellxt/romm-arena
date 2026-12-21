@@ -54,6 +54,7 @@ import {
   type SnapshotContent,
 } from "@/utils/saveSync/snapshotSession";
 import { AUTO_STATE_SLOT, MANUAL_STATE_SLOT } from "@/utils/snapshots";
+import { installEmulatorJsVolumeFix } from "@/arena/emulatorjsAudioFix";
 import {
   applyEjsGlobals,
   buildEjsConfig,
@@ -488,6 +489,7 @@ applyEjsGlobals(
 const { EJS_NETPLAY_ENABLED, EJS_ENABLE_AUTO_SAVE_SYNC } = configStore.config;
 
 installEJSDefaultOptionsTrap();
+installEmulatorJsVolumeFix();
 const patchNetplayHostAudio = EJS_NETPLAY_ENABLED
   ? installNetplayHostAudioTap()
   : null;

@@ -3,6 +3,7 @@ import { polyfillCountryFlagEmojis } from "country-flag-emoji-polyfill";
 import flagFontUrl from "country-flag-emoji-polyfill/dist/TwemojiCountryFlags.woff2?url";
 import { createApp, watch } from "vue";
 import App from "@/RomM.vue";
+import { initArena } from "@/arena";
 import { setStorageUser } from "@/composables/useUserLocalStorage";
 import { ChromeLabelsKey } from "@/lib/a11y/chromeLabels";
 import { localesReady } from "@/locales";
@@ -59,11 +60,12 @@ async function initializeData() {
   const authStore = storeAuth();
   const configStore = storeConfig();
 
-  // Load initial data (config + heartbeat + user)
+  // Load initial data (config + heartbeat + user + arena branding)
   await Promise.all([
     heartbeatStore.fetchHeartbeat(),
     authStore.fetchCurrentUser(),
     configStore.fetchConfig(),
+    initArena(),
   ]);
 }
 

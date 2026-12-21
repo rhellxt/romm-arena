@@ -106,6 +106,14 @@ const routes = [
     component: routeLayouts.main,
     children: [
       {
+        path: "status",
+        name: ROUTES.ARENA_STATUS,
+        meta: {
+          title: "arena.nav.status",
+        },
+        component: routeComponent(ROUTES.ARENA_STATUS),
+      },
+      {
         path: "",
         name: ROUTES.HOME,
         meta: {
@@ -120,6 +128,14 @@ const routes = [
           title: "common.search",
         },
         component: routeComponent(ROUTES.SEARCH),
+      },
+      {
+        path: "guide",
+        name: ROUTES.ARENA_GUIDE,
+        meta: {
+          title: "arena.nav.guide",
+        },
+        component: routeComponent(ROUTES.ARENA_GUIDE),
       },
       {
         path: "music/:mode?",
@@ -324,6 +340,15 @@ const routes = [
               bare: true,
             },
             component: routeComponent(ROUTES.ADMINISTRATION),
+          },
+          {
+            path: "arena",
+            name: ROUTES.ARENA_SETTINGS,
+            meta: {
+              title: "arena.nav.customization",
+              bare: true,
+            },
+            component: routeComponent(ROUTES.ARENA_SETTINGS),
           },
           {
             path: "server-stats",

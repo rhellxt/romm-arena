@@ -1,7 +1,8 @@
-from typing import Annotated, Dict, TypedDict
+from typing import Annotated, Any, Dict, TypedDict
 
 from fastapi import Query, Request, status
 
+from config.config_manager import config_manager as cm
 from decorators.auth import protected_route
 from handler.auth.constants import Scope
 from handler.auth.dependencies import (
@@ -95,3 +96,9 @@ async def get_rooms(
     }
 
     return open_rooms
+
+
+@protected_route(router.get, "/ice-servers", [Scope.ROMS_READ])
+async def get_ice_servers(request: Request) -> list[dict[str, Any]]:
+    """Return configured WebRTC ICE servers for Netplay clients."""
+    return list(cm.config.EJS_NETPLAY_ICE_SERVERS or [])

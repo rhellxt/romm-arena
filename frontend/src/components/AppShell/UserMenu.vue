@@ -19,6 +19,8 @@ import { getActivePinia, storeToRefs, type StateTree } from "pinia";
 import { computed, inject, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
+import { useNetplayLobbyStore } from "@/arena/netplayLobbyStore";
+import { useArenaStore } from "@/arena/store";
 import { useCan } from "@/composables/useCan";
 import { useSnackbar } from "@/composables/useSnackbar";
 import {
@@ -45,6 +47,8 @@ defineOptions({ inheritAttrs: false });
 
 const { t } = useI18n();
 const router = useRouter();
+const netplayLobby = useNetplayLobbyStore();
+const { config: arenaConfig } = storeToRefs(useArenaStore());
 const authStore = storeAuth();
 const emitter = inject<Emitter<Events>>("emitter");
 const snackbar = useSnackbar();
@@ -287,10 +291,35 @@ async function onLogout() {
         @click="open = false"
       />
       <RMenuItem
+        v-if="canSeeAdmin"
+        :to="{ name: ROUTES.ARENA_SETTINGS }"
+        icon="mdi-tune-variant"
+        :label="t('arena.nav.customization')"
+        @click="open = false"
+      />
+      <RMenuItem
         :to="{ name: ROUTES.ACTIVITY }"
         icon="mdi-access-point"
         :label="t('activity.active-sessions')"
         @click="open = false"
+      />
+      <RMenuItem
+        :to="{ name: ROUTES.ARENA_STATUS }"
+        icon="mdi-pulse"
+        :label="t('arena.nav.status')"
+        @click="open = false"
+      />
+      <RMenuItem
+        v-if="arenaConfig.guide_enabled"
+        :to="{ name: ROUTES.ARENA_GUIDE }"
+        icon="mdi-book-open-variant-outline"
+        :label="t('arena.nav.guide')"
+        @click="open = false"
+      />
+      <RMenuItem
+        icon="mdi-controller-classic-outline"
+        :label="t('arena.nav.netplay')"
+        @click="open = false; netplayLobby.openModal()"
       />
       <RMenuItem
         v-if="isAdmin"

@@ -1,0 +1,13 @@
+# Optional self-hosted Coturn (STUN/TURN) server for external WebRTC Netplay.
+# Copy turnserver.conf.example to turnserver.conf, replace placeholders, and run:
+#   docker compose -f docker-compose.turn.yml up -d
+
+services:
+  coturn:
+    image: coturn/coturn:latest
+    container_name: romm-arena-coturn
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./turnserver.conf:/etc/coturn/turnserver.conf:ro
+    command: ["-c", "/etc/coturn/turnserver.conf"]

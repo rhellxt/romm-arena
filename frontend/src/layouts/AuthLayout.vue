@@ -3,6 +3,7 @@
 // for the auth flows (Login / Register / ResetPassword / Setup). Bottom
 // bar is the shared AuthFooter.
 import { onMounted } from "vue";
+import LoginStatusWidget from "@/arena/components/LoginStatusWidget.vue";
 import NotificationHost from "@/components/Notifications/NotificationHost.vue";
 import AuthFooter from "@/components/shared/AuthFooter.vue";
 import { installBreakpointAttribute } from "@/composables/useBreakpoint";
@@ -21,7 +22,10 @@ onMounted(installInputModality);
   <div class="r-auth">
     <div class="r-auth__bg" />
     <main class="r-auth__stage">
-      <router-view />
+      <div class="r-auth__column">
+        <LoginStatusWidget />
+        <router-view />
+      </div>
     </main>
     <!-- Absolute on desktop, in normal flow below the card on phones. -->
     <AuthFooter class="r-auth__footer" />
@@ -39,11 +43,11 @@ onMounted(installInputModality);
      past the right edge (clipped by `overflow: hidden`). `minmax(0, 1fr)`
      never exceeds the container. */
   grid-template-columns: minmax(0, 1fr);
-  place-items: center;
+  place-items: start center;
   --r-auth-pad: var(--r-space-6);
-  padding: max(var(--r-auth-pad), var(--r-safe-t))
+  padding: max(22px, var(--r-safe-t))
     max(var(--r-auth-pad), var(--r-safe-r))
-    max(var(--r-auth-pad), var(--r-safe-b))
+    max(56px, var(--r-safe-b))
     max(var(--r-auth-pad), var(--r-safe-l));
   overflow: hidden;
 
@@ -89,6 +93,14 @@ onMounted(installInputModality);
   width: 100%;
   display: flex;
   justify-content: center;
+}
+
+.r-auth__column {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
 }
 
 .r-auth__footer {

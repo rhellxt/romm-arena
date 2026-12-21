@@ -8,6 +8,7 @@ from __future__ import annotations
 import secrets
 from typing import TYPE_CHECKING, Any, NotRequired, TypedDict
 
+from arena.netplay_auth import authenticate_netplay_bearer
 from endpoints.netplay import DEFAULT_MAX_PLAYERS
 from handler.auth.constants import Scope
 from handler.auth.permissions import resolve_permissions
@@ -23,6 +24,7 @@ if TYPE_CHECKING:
 # Session keys. The connect-time identity and the room membership share one
 # server-side session dict, so every read goes through these names.
 AUTH_USER_SESSION_KEY = "netplay_auth_user_id"
+AUTH_SCOPES_SESSION_KEY = "netplay_auth_scopes"
 ROOM_SESSION_KEY = "session_id"
 PLAYER_SESSION_KEY = "player_id"
 
@@ -79,7 +81,15 @@ async def _playable_rom_id(
         owned: whether the room is the user's own, where an "own items only" grant counts.
     """
     user = await _authenticated_user(sid)
-    if user is None or Scope.ROMS_READ not in user.oauth_scopes:
+    if user is None:
+        return None
+    session_scopes = (await netplay_socket_handler.get_session(sid)).get(
+        AUTH_SCOPES_SESSION_KEY
+    )
+    effective_scopes = (
+        session_scopes if session_scopes is not None else user.oauth_scopes
+    )
+    if Scope.ROMS_READ not in effective_scopes:
         return None
 
     perms = resolve_permissions(user)
@@ -121,6 +131,17 @@ async def connect(sid: str, environ: dict[str, Any], auth: Any = None) -> None:
         user = await netplay_socket_handler.authenticate(sid, environ)
         if user is not None:
             await _save_session(sid, {AUTH_USER_SESSION_KEY: user.id})
+        else:
+            bearer = await authenticate_netplay_bearer(environ, auth)
+            if bearer is not None:
+                bearer_user, bearer_scopes = bearer
+                await _save_session(
+                    sid,
+                    {
+                        AUTH_USER_SESSION_KEY: bearer_user.id,
+                        AUTH_SCOPES_SESSION_KEY: bearer_scopes,
+                    },
+                )
     except Exception:  # noqa: BLE001 - never let auth resolution refuse a socket
         log.exception("Failed to resolve user on netplay connect")
 

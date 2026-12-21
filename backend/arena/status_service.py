@@ -1,0 +1,358 @@
+"""Aggregated status dashboard service for RomM Arena."""
+
+from __future__ import annotations
+
+import asyncio
+import time
+from datetime import datetime, timezone
+from typing import Any, Final
+
+from sqlalchemy import desc, func, select
+
+from arena.presence import list_presence_entries
+from arena.settings_service import get_arena_config
+from handler.activity_handler import activity_handler
+from handler.database.base_handler import sync_session
+from handler.netplay_handler import netplay_handler
+from models.assets import Save, State
+from models.platform import Platform
+from models.rom import Rom
+from models.user import User
+
+SERVER_STARTED_AT: Final[datetime] = datetime.now(timezone.utc)
+KPI_CACHE_TTL_SECONDS: Final[float] = 15.0
+
+_kpi_cache: tuple[float, dict[str, Any]] | None = None
+
+
+def _cover_url(path: str | None) -> str | None:
+    cleaned = (path or "").strip().lstrip("/")
+    if not cleaned:
+        return None
+    if cleaned.startswith("assets/"):
+        return f"/{cleaned}"
+    return f"/assets/romm/resources/{cleaned}"
+
+
+def _avatar_url(path: str | None) -> str | None:
+    cleaned = (path or "").strip().lstrip("/")
+    if not cleaned:
+        return None
+    if cleaned.startswith("assets/"):
+        return f"/{cleaned}"
+    return f"/assets/romm/resources/{cleaned}"
+
+
+def _query_kpis_and_recent() -> dict[str, Any]:
+    with sync_session() as session:
+        roms_count = session.execute(select(func.count(Rom.id))).scalar_one()
+        library_size_bytes = session.execute(
+            select(func.coalesce(func.sum(Rom.fs_size_bytes), 0))
+        ).scalar_one()
+        platforms_count = session.execute(select(func.count(Platform.id))).scalar_one()
+        saves_count = session.execute(select(func.count(Save.id))).scalar_one()
+        states_count = session.execute(select(func.count(State.id))).scalar_one()
+        users_count = session.execute(
+            select(func.count(User.id)).where(User.enabled.is_(True))
+        ).scalar_one()
+
+        recent_rows = session.execute(
+            select(
+                Rom.id,
+                Rom.name,
+                Rom.fs_name_no_ext,
+                Rom.path_cover_s,
+                Platform.slug.label("platform_slug"),
+                Platform.name.label("platform_name"),
+                Rom.created_at,
+            )
+            .join(Platform, Platform.id == Rom.platform_id)
+            .order_by(desc(Rom.created_at), desc(Rom.id))
+            .limit(8)
+        ).all()
+
+    recent_roms = [
+        {
+            "id": int(row.id),
+            "name": row.name or row.fs_name_no_ext or f"ROM #{row.id}",
+            "platform_slug": row.platform_slug or "",
+            "platform_name": row.platform_name or row.platform_slug or "",
+            "cover_url": _cover_url(row.path_cover_s),
+            "created_at": row.created_at.isoformat() if row.created_at else None,
+        }
+        for row in recent_rows
+    ]
+
+    return {
+        "kpis": {
+            "roms": int(roms_count or 0),
+            "platforms": int(platforms_count or 0),
+            "saves": int(saves_count or 0),
+            "states": int(states_count or 0),
+            "users": int(users_count or 0),
+            "library_size_bytes": int(library_size_bytes or 0),
+        },
+        "recent_roms": recent_roms,
+    }
+
+
+async def _cached_kpis_and_recent() -> dict[str, Any]:
+    global _kpi_cache
+    now = time.monotonic()
+    if _kpi_cache is not None and (now - _kpi_cache[0]) < KPI_CACHE_TTL_SECONDS:
+        return _kpi_cache[1]
+    data = await asyncio.to_thread(_query_kpis_and_recent)
+    _kpi_cache = (now, data)
+    return data
+
+
+def _lookup_rom_meta(
+    rom_ids: list[int],
+) -> dict[int, tuple[str, str, str, str | None]]:
+    if not rom_ids:
+        return {}
+    with sync_session() as session:
+        rows = session.execute(
+            select(
+                Rom.id,
+                Rom.name,
+                Rom.fs_name_no_ext,
+                Rom.path_cover_s,
+                Platform.slug,
+                Platform.name.label("platform_name"),
+            )
+            .join(Platform, Platform.id == Rom.platform_id)
+            .where(Rom.id.in_(rom_ids))
+        ).all()
+    return {
+        int(row.id): (
+            row.name or row.fs_name_no_ext or f"ROM #{row.id}",
+            row.slug or "",
+            row.platform_name or row.slug or "",
+            _cover_url(row.path_cover_s),
+        )
+        for row in rows
+    }
+
+
+async def list_open_netplay_rooms() -> dict[str, Any]:
+    """Return all currently open Netplay rooms enriched with ROM and platform metadata."""
+    netplay_map = await netplay_handler.get_all()
+    rom_ids: list[int] = []
+    for room in netplay_map.values():
+        try:
+            gid = int(room.get("game_id", 0))
+            if gid > 0:
+                rom_ids.append(gid)
+        except (TypeError, ValueError):
+            continue
+
+    rom_meta = await asyncio.to_thread(_lookup_rom_meta, rom_ids)
+    rooms: list[dict[str, Any]] = []
+    for session_id, room in netplay_map.items():
+        try:
+            gid = int(room.get("game_id", 0))
+        except (TypeError, ValueError):
+            gid = 0
+        rom_name, platform_slug, platform_name, cover_url = rom_meta.get(
+            gid, (f"ROM #{gid}" if gid else "", "", "", None)
+        )
+        players = room.get("players") or {}
+        owner_sid = room.get("owner")
+        host_name = next(
+            (
+                p.get("player_name", "Host")
+                for p in players.values()
+                if p.get("socketId") == owner_sid
+            ),
+            "Host",
+        )
+        rooms.append(
+            {
+                "session_id": session_id,
+                "game_id": gid,
+                "rom_name": rom_name,
+                "platform_slug": platform_slug,
+                "platform_name": platform_name,
+                "cover_url": cover_url,
+                "room_name": room.get("room_name") or session_id,
+                "host_name": host_name,
+                "current": len(players),
+                "max": int(room.get("max_players") or 4),
+                "has_password": bool(room.get("password")),
+            }
+        )
+    rooms.sort(key=lambda r: (r["rom_name"].lower(), r["room_name"].lower()))
+    return {"rooms": rooms, "ts": int(time.time())}
+
+
+async def get_status_payload() -> dict[str, Any]:
+    """Assemble live server status, KPIs, players online, netplay rooms, and recent ROMs."""
+    config = get_arena_config()
+    library_data, active_games, presence_entries, netplay_map = await asyncio.gather(
+        _cached_kpis_and_recent(),
+        activity_handler.get_all_active(),
+        list_presence_entries(),
+        netplay_handler.get_all(),
+    )
+
+    playing_by_user: dict[str, dict[str, Any]] = {}
+    for entry in active_games:
+        username = entry.get("username")
+        if not username:
+            continue
+        playing_by_user[username] = {
+            "username": username,
+            "avatar_url": _avatar_url(entry.get("avatar_path")),
+            "rom_id": entry.get("rom_id"),
+            "rom_name": entry.get("rom_name") or "",
+            "platform_slug": entry.get("platform_slug") or "",
+            "platform_name": entry.get("platform_name") or "",
+            "cover_url": _cover_url(entry.get("rom_cover_path")),
+            "device_type": entry.get("device_type") or "web",
+            "started_at": entry.get("started_at"),
+        }
+
+    listening_by_user: dict[str, dict[str, Any]] = {}
+    browsing_by_user: dict[str, dict[str, Any]] = {}
+
+    for entry in presence_entries:
+        username = str(entry.get("username") or "").strip()
+        if not username or username in playing_by_user:
+            continue
+        state = entry.get("state")
+        if state == "listening":
+            listening_by_user[username] = {
+                "username": username,
+                "avatar_url": _avatar_url(entry.get("avatar_path")),
+                "track_title": entry.get("track_title") or "",
+                "rom_name": entry.get("rom_name") or "",
+                "platform_slug": entry.get("platform_slug") or "",
+            }
+        elif state == "playing":
+            playing_by_user[username] = {
+                "username": username,
+                "avatar_url": _avatar_url(entry.get("avatar_path")),
+                "rom_id": entry.get("rom_id"),
+                "rom_name": entry.get("rom_name") or "",
+                "platform_slug": entry.get("platform_slug") or "",
+                "platform_name": entry.get("platform_name") or "",
+                "cover_url": None,
+                "device_type": "web",
+                "started_at": entry.get("updated_at"),
+            }
+        elif username not in listening_by_user:
+            browsing_by_user[username] = {
+                "username": username,
+                "avatar_url": _avatar_url(entry.get("avatar_path")),
+            }
+
+    # Drop anyone promoted to listening from browsing.
+    for username in listening_by_user:
+        browsing_by_user.pop(username, None)
+
+    netplay_rom_ids: list[int] = []
+    for room in netplay_map.values():
+        try:
+            gid = int(room.get("game_id", 0))
+            if gid > 0:
+                netplay_rom_ids.append(gid)
+        except (TypeError, ValueError):
+            continue
+    rom_lookup = await asyncio.to_thread(_lookup_rom_meta, netplay_rom_ids)
+
+    playing_lower = {k.lower(): k for k in playing_by_user}
+    browsing_lower = {k.lower(): k for k in browsing_by_user}
+
+    netplay_rooms: list[dict[str, Any]] = []
+    for session_id, room in netplay_map.items():
+        try:
+            gid = int(room.get("game_id", 0))
+        except (TypeError, ValueError):
+            gid = 0
+        rom_name, platform_slug, platform_name, cover_url = rom_lookup.get(
+            gid, ("", "", "", None)
+        )
+        players = room.get("players") or {}
+        owner_sid = room.get("owner")
+        room_name = room.get("room_name") or session_id
+        max_players = int(room.get("max_players") or 4)
+        has_password = bool(room.get("password"))
+        host_name = next(
+            (
+                p.get("player_name", "Host")
+                for p in players.values()
+                if p.get("socketId") == owner_sid
+            ),
+            "Host",
+        )
+        netplay_rooms.append(
+            {
+                "session_id": session_id,
+                "room_name": room_name,
+                "game_id": gid,
+                "rom_name": rom_name,
+                "platform_slug": platform_slug,
+                "platform_name": platform_name,
+                "host_name": host_name,
+                "current_players": len(players),
+                "max_players": max_players,
+                "has_password": has_password,
+            }
+        )
+
+        # Attach Netplay badge to matching active players, and surface RomP / Zero-ROM
+        # netplay participants who do not send EmulatorJS activity heartbeats.
+        for p in players.values():
+            pname = str(p.get("player_name") or "").strip()
+            if not pname:
+                continue
+            role = "host" if p.get("socketId") == owner_sid else "guest"
+            badge = {
+                "role": role,
+                "room_name": room_name,
+                "session_id": session_id,
+                "current_players": len(players),
+                "max_players": max_players,
+                "has_password": has_password,
+            }
+            existing_key = playing_lower.get(pname.lower())
+            if existing_key:
+                playing_by_user[existing_key]["netplay"] = badge
+                continue
+
+            browsing_key = browsing_lower.pop(pname.lower(), None)
+            avatar_url = None
+            if browsing_key:
+                avatar_url = browsing_by_user.pop(browsing_key, {}).get("avatar_url")
+            playing_by_user[pname] = {
+                "username": pname,
+                "avatar_url": avatar_url,
+                "rom_id": gid or None,
+                "rom_name": rom_name,
+                "platform_slug": platform_slug,
+                "platform_name": platform_name,
+                "cover_url": cover_url,
+                "device_type": "netplay",
+                "started_at": None,
+                "netplay": badge,
+            }
+            playing_lower[pname.lower()] = pname
+
+    now = datetime.now(timezone.utc)
+    uptime_seconds = max(0, int((now - SERVER_STARTED_AT).total_seconds()))
+
+    return {
+        "online": True,
+        "started_at": SERVER_STARTED_AT.isoformat(),
+        "uptime_seconds": uptime_seconds,
+        "instance_title": config.instance_title,
+        "instance_subtitle": config.instance_subtitle,
+        "logo_url": config.logo_url,
+        "kpis": library_data["kpis"],
+        "players_playing": list(playing_by_user.values()),
+        "players_listening": list(listening_by_user.values()),
+        "players_browsing": list(browsing_by_user.values()),
+        "netplay_rooms": netplay_rooms,
+        "recent_roms": library_data["recent_roms"],
+    }

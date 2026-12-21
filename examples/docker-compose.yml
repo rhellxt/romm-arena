@@ -1,0 +1,43 @@
+services:
+  romm-arena:
+    image: ghcr.io/rhellxt/romm-arena:latest
+    container_name: romm-arena
+    restart: unless-stopped
+    environment:
+      - DB_HOST=romm-arena-db
+      - DB_NAME=romm
+      - DB_USER=romm-user
+      - DB_PASSWD=CHANGE_ME_DB_PASSWORD
+      - ROMM_AUTH_SECRET_KEY=CHANGE_ME_GENERATE_WITH_OPENSSL_RAND_HEX_32
+      - TZ=UTC
+    volumes:
+      - ./resources:/romm/resources
+      - ./redis-data:/redis-data
+      - ./library:/romm/library
+      - ./assets:/romm/assets
+      - ./config:/romm/config
+    ports:
+      - "8080:8080"
+    depends_on:
+      romm-arena-db:
+        condition: service_healthy
+        restart: true
+
+  romm-arena-db:
+    image: mariadb:11.8.2
+    container_name: romm-arena-db
+    restart: unless-stopped
+    environment:
+      - MARIADB_ROOT_PASSWORD=CHANGE_ME_ROOT_PASSWORD
+      - MARIADB_DATABASE=romm
+      - MARIADB_USER=romm-user
+      - MARIADB_PASSWORD=CHANGE_ME_DB_PASSWORD
+    volumes:
+      - ./db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      start_period: 30s
+      start_interval: 10s
+      interval: 10s
+      timeout: 5s
+      retries: 5

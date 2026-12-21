@@ -27,6 +27,7 @@ from typing import Annotated, Any, Literal, NamedTuple
 from fastapi import BackgroundTasks, Body, HTTPException, Query, Request, status
 from pydantic import Field
 
+from arena.streaming_health import filter_online_targets
 from decorators.auth import protected_route
 from endpoints.responses.base import BaseModel
 from endpoints.responses.streaming import (
@@ -394,6 +395,7 @@ async def get_config(request: Request) -> StreamingConfigSchema:
         for c in first_claim_targets()
         if access.platform_is_visible(request, c.platform)
     ]
+    visible = await filter_online_targets(visible)
     # All at once, so a silent broker costs one timeout.
     specs = await asyncio.gather(*(_import_spec(c) for c in visible))
     safe_containers: list[StreamingContainerSchema] = []

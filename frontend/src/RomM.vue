@@ -17,6 +17,15 @@ import { useUserLocalStorage } from "@/composables/useUserLocalStorage";
 const BackendStatusBanner = defineAsyncComponent(
   () => import("@/components/AppShell/BackendStatusBanner.vue"),
 );
+const ArenaThemeBg = defineAsyncComponent(
+  () => import("@/arena/components/ArenaThemeBg.vue"),
+);
+const NetplayLobbyModal = defineAsyncComponent(
+  () => import("@/arena/components/NetplayLobbyModal.vue"),
+);
+const NetplayGuestPlayer = defineAsyncComponent(
+  () => import("@/arena/components/NetplayGuestPlayer.vue"),
+);
 
 useBrowserLocale();
 
@@ -67,6 +76,9 @@ watch(
 
 <template>
   <div id="application">
+    <ArenaThemeBg />
+    <NetplayLobbyModal />
+    <NetplayGuestPlayer />
     <div class="r-app-wrap">
       <div id="main">
         <router-view />
@@ -97,5 +109,7 @@ watch(
 #main {
   flex: 1 0 auto;
   max-width: 100%;
+  position: relative;
+  z-index: 1;
 }
 </style>

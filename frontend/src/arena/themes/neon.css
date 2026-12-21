@@ -1,0 +1,331 @@
+/*
+ * RomM Arena - Neon Glass Theme
+ * Scoped under html[data-arena-theme="neon"] so multiple themes can coexist
+ * cleanly without mutating RomM's upstream token definitions.
+ */
+
+html[data-arena-theme="neon"].r-dark,
+html[data-arena-theme="neon"] .r-auth {
+  --arena-bg: #080711;
+  --arena-cyan: #00ffff;
+  --arena-magenta: #ff007f;
+  --arena-purple: #8b00ff;
+  --arena-glass: rgba(14, 12, 26, 0.72);
+  --arena-glass-soft: rgba(14, 12, 26, 0.54);
+
+  --r-color-bg: #080711;
+  --r-color-canvas-bg-deep: #080711;
+  --r-color-bg-elevated: rgba(14, 12, 26, 0.68);
+  --r-color-surface: rgba(20, 18, 38, 0.62);
+  --r-color-surface-hover: rgba(0, 255, 255, 0.12);
+  --r-color-border: rgba(0, 255, 255, 0.18);
+  --r-color-border-strong: rgba(0, 255, 255, 0.34);
+  --r-color-panel: rgba(12, 10, 24, 0.94);
+  --r-color-panel-border: rgba(0, 255, 255, 0.28);
+  --r-color-auth-glass: rgba(14, 12, 26, 0.78);
+  --r-color-toast-bg: rgba(12, 10, 24, 0.94);
+  --r-color-tooltip-bg: rgba(10, 9, 20, 0.96);
+  --r-color-tooltip-border: rgba(0, 255, 255, 0.25);
+
+  --r-color-fg: #f4f6ff;
+  --r-color-fg-heading: #ffffff;
+  --r-color-fg-secondary: rgba(244, 246, 255, 0.84);
+  --r-color-fg-muted: #9ea4c4;
+  --r-color-fg-faint: rgba(158, 164, 196, 0.6);
+
+  --r-color-brand-primary: #00e5ff;
+  --r-color-brand-primary-hover: #5ff6ff;
+  --r-color-brand-primary-pressed: #00b8d4;
+  --r-color-brand-primary-solid: #00bcd4;
+  --r-color-brand-on-primary: #080711;
+  --r-color-brand-secondary: #ff4fa3;
+  --r-color-brand-accent: #a855f7;
+  --r-color-avatar-gradient: linear-gradient(
+    135deg,
+    #00e5ff,
+    #8b00ff 60%,
+    #ff007f
+  );
+}
+
+/* Light-mode companion accents when user explicitly switches OS/UI to light */
+html[data-arena-theme="neon"].r-light {
+  --r-color-brand-primary: #0284c7;
+  --r-color-brand-primary-hover: #0369a1;
+  --r-color-brand-primary-pressed: #075985;
+  --r-color-brand-primary-solid: #0284c7;
+  --r-color-brand-secondary: #db2777;
+  --r-color-brand-accent: #7c3aed;
+}
+
+html[data-arena-theme="neon"].r-dark body {
+  background-color: #080711;
+}
+
+html[data-arena-theme="neon"].r-dark #app {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+}
+
+/* Use the unified Neon ambient background across all pages instead of blurred cover-art wash */
+html[data-arena-theme="neon"].r-dark .r-bg,
+html[data-arena-theme="neon"].r-dark .r-bg__overlay {
+  display: none !important;
+}
+
+/* Diffuse neon hover glow on Games (.r-gc), Collections (.coll-tile), and Platforms (.r-tile) */
+html[data-arena-theme="neon"].r-dark .card-row__head {
+  position: relative;
+  z-index: 2;
+}
+
+/* Expand carousel clip box without changing visual spacing so top/bottom glow never clips */
+html[data-arena-theme="neon"].r-dark .card-row__track {
+  padding-top: 30px !important;
+  padding-bottom: 28px !important;
+  margin-top: -14px !important;
+  margin-bottom: -8px !important;
+}
+
+html[data-arena-theme="neon"].r-dark[data-bp~="xs"] .card-row__track {
+  padding-top: 20px !important;
+  padding-bottom: 22px !important;
+  margin-top: -12px !important;
+  margin-bottom: -6px !important;
+}
+
+html[data-arena-theme="neon"].r-dark .r-gc,
+html[data-arena-theme="neon"].r-dark .r-gc:hover,
+html[data-arena-theme="neon"].r-dark .r-gc:focus-visible {
+  box-shadow: none !important;
+}
+
+html[data-arena-theme="neon"].r-dark .coll-tile {
+  position: relative;
+}
+
+html[data-arena-theme="neon"].r-dark .r-gc__art,
+html[data-arena-theme="neon"].r-dark .coll-tile__cover,
+html[data-arena-theme="neon"].r-dark .r-tile {
+  transition:
+    background var(--r-motion-fast),
+    border-color var(--r-motion-fast),
+    transform var(--r-motion-fast),
+    box-shadow var(--r-motion-fast) !important;
+}
+
+html[data-arena-theme="neon"].r-dark .r-gc:hover,
+html[data-arena-theme="neon"].r-dark .r-gc:focus-visible,
+html[data-arena-theme="neon"].r-dark .r-gc--focused,
+html[data-arena-theme="neon"].r-dark .coll-tile:hover,
+html[data-arena-theme="neon"].r-dark .coll-tile:focus-visible,
+html[data-arena-theme="neon"].r-dark .r-tile:hover,
+html[data-arena-theme="neon"].r-dark .r-tile:focus-visible {
+  z-index: 6 !important;
+}
+
+html[data-arena-theme="neon"].r-dark .r-gc .r-gc__art {
+  border-radius: var(--r-cover-radius, var(--r-radius-art)) !important;
+}
+
+html[data-arena-theme="neon"].r-dark .r-gc:not(.r-gc--no-hover):hover .r-gc__art,
+html[data-arena-theme="neon"].r-dark .r-gc:focus-visible .r-gc__art,
+html[data-arena-theme="neon"].r-dark .r-gc.r-gc--focused .r-gc__art,
+html[data-arena-theme="neon"].r-dark .coll-tile:hover .coll-tile__cover,
+html[data-arena-theme="neon"].r-dark .coll-tile:focus-visible .coll-tile__cover,
+html[data-arena-theme="neon"].r-dark .r-tile:hover,
+html[data-arena-theme="neon"].r-dark .r-tile:focus-visible {
+  box-shadow:
+    0 0 14px rgba(0, 255, 255, 0.52),
+    0 0 22px rgba(0, 255, 255, 0.24),
+    0 8px 20px rgba(0, 0, 0, 0.58) !important;
+}
+
+html[data-arena-theme="neon"].r-dark .r-nav-bar--scrolled::before {
+  background: rgba(10, 9, 22, 0.86);
+  border-bottom: 1px solid rgba(0, 255, 255, 0.2);
+  box-shadow: 0 6px 26px rgba(0, 0, 0, 0.45);
+}
+
+/* Central nav pill & mobile bottom nav neon styling */
+html[data-arena-theme="neon"].r-dark .r-segmented-control--tab {
+  background: rgba(14, 12, 26, 0.68) !important;
+  border: 1px solid rgba(0, 255, 255, 0.22) !important;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.32) !important;
+}
+
+html[data-arena-theme="neon"].r-dark
+  .r-segmented-control--tab
+  .r-segmented-control__indicator {
+  background: rgba(0, 255, 255, 0.16) !important;
+  border: 1px solid rgba(0, 255, 255, 0.58) !important;
+  box-shadow: 0 0 12px rgba(0, 255, 255, 0.28) !important;
+}
+
+html[data-arena-theme="neon"].r-dark
+  .r-segmented-control--tab
+  .r-segmented-control__btn--active,
+html[data-arena-theme="neon"].r-dark
+  .r-segmented-control--tab
+  .r-segmented-control__btn--active:hover {
+  color: #ffffff !important;
+  font-weight: 600 !important;
+}
+
+/* Auth layout & glass card neon styling */
+html[data-arena-theme="neon"] .r-auth__bg {
+  display: none !important;
+}
+
+html[data-arena-theme="neon"] .auth-card {
+  border-radius: 20px !important;
+  background: linear-gradient(
+    180deg,
+    rgba(16, 14, 30, 0.78) 0%,
+    rgba(10, 9, 22, 0.84) 100%
+  ) !important;
+  border: 1px solid rgba(0, 255, 255, 0.28) !important;
+  box-shadow:
+    0 20px 60px rgba(0, 0, 0, 0.68),
+    0 0 32px rgba(0, 255, 255, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  backdrop-filter: blur(18px);
+}
+
+/* Login submit button pill with cyan border + violet/magenta neon gradient */
+html[data-arena-theme="neon"] .r-auth form button[type="submit"] {
+  border-radius: 999px !important;
+  min-width: 200px;
+  width: auto !important;
+  max-width: 100%;
+  padding-inline: 28px !important;
+  margin: 6px auto 0;
+  background: linear-gradient(
+    135deg,
+    rgba(0, 229, 255, 0.16) 0%,
+    rgba(139, 0, 255, 0.34) 55%,
+    rgba(255, 0, 127, 0.28) 100%
+  ) !important;
+  border: 1px solid rgba(0, 255, 255, 0.58) !important;
+  color: #f4f6ff !important;
+  box-shadow:
+    0 0 18px rgba(0, 255, 255, 0.22),
+    0 0 24px rgba(255, 0, 127, 0.16) !important;
+}
+
+/* Neutralize Chromium/Brave bright autofill box on login inputs (both themes) */
+.r-auth input:-webkit-autofill,
+.r-auth input:-webkit-autofill:hover,
+.r-auth input:-webkit-autofill:focus,
+.r-auth input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px transparent inset !important;
+  box-shadow: 0 0 0 1000px transparent inset !important;
+  -webkit-text-fill-color: #f4f6ff !important;
+  caret-color: #f4f6ff !important;
+  transition: background-color 99999s ease-in-out 0s;
+}
+
+html[data-arena-theme="neon"] .r-auth form button[type="submit"]:hover {
+  border-color: rgba(0, 255, 255, 0.9) !important;
+  box-shadow:
+    0 0 24px rgba(0, 255, 255, 0.35),
+    0 0 30px rgba(255, 0, 127, 0.25) !important;
+}
+
+/* Forgot password link centered in neon magenta */
+html[data-arena-theme="neon"] .r-auth .r-login__forgot,
+html[data-arena-theme="neon"] .r-auth .r-login-form__forgot,
+html[data-arena-theme="neon"] .r-auth form a,
+html[data-arena-theme="neon"] .r-auth form button[type="button"]:last-of-type {
+  color: #ff4fa3 !important;
+  align-self: center !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+
+/* Dropdown menus (RMenu) neon frosted-glass styling */
+html[data-arena-theme="neon"].r-dark .r-menu__panel {
+  background:
+    radial-gradient(circle at 12% 0%, rgba(0, 255, 255, 0.11), transparent 48%),
+    radial-gradient(circle at 92% 100%, rgba(255, 0, 127, 0.12), transparent 52%),
+    rgba(12, 10, 24, 0.84) !important;
+  backdrop-filter: blur(18px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
+  border: 1px solid rgba(0, 255, 255, 0.36) !important;
+  border-radius: 16px !important;
+  box-shadow:
+    0 20px 48px rgba(0, 0, 0, 0.72),
+    0 0 22px rgba(0, 255, 255, 0.16),
+    0 0 28px rgba(255, 0, 127, 0.12) !important;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 255, 255, 0.38) transparent;
+}
+
+html[data-arena-theme="neon"].r-dark .r-menu__panel .r-menu-item {
+  border-radius: 10px !important;
+  margin: 1px 2px !important;
+  width: calc(100% - 4px) !important;
+  transition:
+    background 0.16s ease,
+    box-shadow 0.16s ease,
+    color 0.16s ease !important;
+}
+
+html[data-arena-theme="neon"].r-dark
+  .r-menu__panel
+  .r-menu-item:not(.r-menu-item--danger):hover,
+html[data-arena-theme="neon"].r-dark
+  .r-menu__panel
+  .r-menu-item--active:not(.r-menu-item--danger) {
+  background: linear-gradient(
+    90deg,
+    rgba(0, 255, 255, 0.16),
+    rgba(255, 0, 127, 0.1)
+  ) !important;
+  box-shadow: inset 0 0 0 1px rgba(0, 255, 255, 0.34) !important;
+  color: #7ef9ff !important;
+  --rmi-text: #7ef9ff !important;
+  --rmi-icon: #7ef9ff !important;
+  --rmi-icon-opacity: 1 !important;
+}
+
+html[data-arena-theme="neon"].r-dark
+  .r-menu__panel
+  .r-menu-item:not(.r-menu-item--danger):hover
+  .r-menu-item__icon,
+html[data-arena-theme="neon"].r-dark
+  .r-menu__panel
+  .r-menu-item--active:not(.r-menu-item--danger)
+  .r-menu-item__icon {
+  color: #7ef9ff !important;
+  filter: drop-shadow(0 0 6px rgba(0, 255, 255, 0.45));
+}
+
+html[data-arena-theme="neon"].r-dark .r-menu__panel .r-menu-item--danger,
+html[data-arena-theme="neon"].r-dark .r-menu__panel .r-menu-item--danger:hover {
+  color: #ff66b2 !important;
+  --rmi-text: #ff66b2 !important;
+  --rmi-icon: #ff66b2 !important;
+  --rmi-icon-opacity: 1 !important;
+}
+
+html[data-arena-theme="neon"].r-dark .r-menu__panel .r-menu-item--danger:hover {
+  background: rgba(255, 0, 127, 0.16) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 0, 127, 0.42) !important;
+}
+
+html[data-arena-theme="neon"].r-dark .r-menu__panel .r-divider {
+  border-color: rgba(0, 255, 255, 0.18) !important;
+  opacity: 1 !important;
+}
+
+html[data-arena-theme="neon"].r-dark .r-menu__panel .r-divider__line {
+  background: rgba(0, 255, 255, 0.18) !important;
+}
+
+html[data-arena-theme="neon"].r-dark .r-menu__panel .r-chip {
+  background: rgba(139, 0, 255, 0.28) !important;
+  border: 1px solid rgba(168, 85, 247, 0.45) !important;
+  color: #c4b5fd !important;
+}

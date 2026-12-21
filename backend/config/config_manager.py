@@ -449,7 +449,7 @@ EjsOption = dict[str, str]  # option_name -> option_value
 
 
 class NetplayICEServer(TypedDict):
-    urls: str
+    urls: str | list[str]
     username: NotRequired[str]
     credential: NotRequired[str]
 

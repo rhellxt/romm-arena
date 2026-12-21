@@ -10,7 +10,13 @@
 // `MoreMenu` dropdown on the three-dots button. Right-click is left to
 // the browser so "Open in new tab" etc. keep working.
 import { useEventListener, useThrottleFn } from "@vueuse/core";
-import { defineAsyncComponent, onBeforeUnmount, onMounted, watch } from "vue";
+import {
+  computed,
+  defineAsyncComponent,
+  onBeforeUnmount,
+  onMounted,
+  watch,
+} from "vue";
 import { useRouter } from "vue-router";
 import AppNav from "@/components/AppShell/AppNav.vue";
 import BackgroundArt from "@/components/AppShell/BackgroundArt.vue";
@@ -38,6 +44,7 @@ import { installStageActiveClass } from "@/composables/useStageActive";
 import { installSyncConflictToast } from "@/composables/useSyncConflictToast";
 import { installBackMorph } from "@/composables/useViewTransition";
 import socket from "@/services/socket";
+import storeAuth from "@/stores/auth";
 import storeCollections from "@/stores/collections";
 import { useNativeStore } from "@/stores/native";
 import storePlatforms from "@/stores/platforms";
@@ -45,9 +52,12 @@ import storePlaying from "@/stores/playing";
 import { useStreamingStore } from "@/stores/streaming";
 import { installQueryNavigationGuard } from "@/utils/routeQuery";
 
+const authStore = storeAuth();
+const isAuthenticated = computed(() => Boolean(authStore.user));
+
 // The server joins a socket to its user's rooms when it connects, so one left
 // open across a logout would still get the last user's pushes.
-if (socket.connected) socket.disconnect().connect();
+if (isAuthenticated.value && socket.connected) socket.disconnect().connect();
 installPermissionsHydration();
 // Global scan socket → store wiring so `scanning` flips back to false on
 // `scan:done` / `scan:done_ko` and `scanStats` keeps ticking from any
@@ -165,6 +175,7 @@ onMounted(() => {
   // Tells GameDetails whether the user clicked through from a gallery, so the
   // prev/next arrows don't step through a list the user has already left.
   removeGalleryProvenance = installGalleryProvenance(router);
+  if (!isAuthenticated.value) return;
   // Hydrate collections (incl. favoriteCollection) so per-ROM favorite
   // state resolves on direct navigation to /rom/:id without going
   // through Home / Collections first. v1 did this in `Main.vue`.
@@ -222,11 +233,11 @@ onBeforeUnmount(() => {
     />
 
     <div class="r-app-shell__body">
-      <AppNav v-if="!playingStore.stageActive" />
+      <AppNav v-if="isAuthenticated && !playingStore.stageActive" />
       <main id="r-main" class="r-app-shell__main" tabindex="-1">
         <router-view />
       </main>
-      <BottomNav v-if="!playingStore.stageActive" />
+      <BottomNav v-if="isAuthenticated && !playingStore.stageActive" />
     </div>
 
     <GlobalDialogs />

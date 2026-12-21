@@ -2,29 +2,88 @@
 // Primary-nav tab bar on sm-and-down, where AppNav drops its centre pill.
 // Mount-gated (not `display: none`) so hidden links never take focus.
 import { useEventListener } from "@vueuse/core";
+import { storeToRefs } from "pinia";
 import { computed, onBeforeUnmount, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
+import NetplayIcon from "@/arena/components/NetplayIcon.vue";
+import { useNetplayLobbyStore } from "@/arena/netplayLobbyStore";
+import { useArenaStore } from "@/arena/store";
 import { useBreakpoint } from "@/composables/useBreakpoint";
 import {
   NAV_FILLED_ICONS,
   useNavDestinations,
 } from "@/composables/useNavDestinations";
-import type {
-  NavDestination,
-  NavDestinationId,
-} from "@/composables/useNavDestinations";
+import type { NavDestinationId } from "@/composables/useNavDestinations";
 import { RIcon, RSegmentedControl } from "@/lib";
 import { isUnderOpenEscapable } from "@/lib/overlays/RDialog/escapeStack";
 import { skipTransitionTo } from "@/plugins/transition";
 
 const { t } = useI18n();
 const { smAndDown } = useBreakpoint();
-const { destinations, activeId } = useNavDestinations();
+const { destinations: baseDestinations, activeId: baseActiveId } =
+  useNavDestinations();
+const route = useRoute();
 const router = useRouter();
+const netplayLobby = useNetplayLobbyStore();
+const { config: arenaConfig } = storeToRefs(useArenaStore());
+
+type MobileNavId = NavDestinationId | "arena-status" | "arena-guide" | "arena-netplay";
+
+interface MobileNavItem {
+  id: MobileNavId;
+  label: string;
+  ariaLabel: string;
+  icon: string;
+  to?: string;
+}
+
+const destinations = computed<MobileNavItem[]>(() => [
+  ...baseDestinations.value,
+  {
+    id: "arena-status",
+    label: t("arena.nav.status"),
+    ariaLabel: t("arena.nav.status"),
+    icon: "mdi-poll",
+    to: "/status",
+  },
+  ...(arenaConfig.value.guide_enabled
+    ? [
+        {
+          id: "arena-guide" as const,
+          label: t("arena.nav.guide"),
+          ariaLabel: t("arena.nav.guide"),
+          icon: "mdi-book-open-variant-outline",
+          to: "/guide",
+        },
+      ]
+    : []),
+  {
+    id: "arena-netplay",
+    label: t("arena.nav.netplay"),
+    ariaLabel: t("arena.nav.netplay"),
+    icon: "mdi-controller-classic-outline",
+  },
+]);
+
+const activeId = computed<MobileNavId | null>(() => {
+  if (route.path === "/status" || route.path.startsWith("/status/")) {
+    return "arena-status";
+  }
+  if (route.path === "/guide" || route.path.startsWith("/guide/")) {
+    return "arena-guide";
+  }
+  return baseActiveId.value;
+});
+
+function onMobileSelect(id: MobileNavId) {
+  if (id === "arena-netplay") {
+    netplayLobby.openModal();
+  }
+}
 
 // The route updates only after the lazy view loads and the view transition is captured.
-const pendingId = ref<NavDestinationId | null>(null);
+const pendingId = ref<MobileNavId | null>(null);
 const shownId = computed(() => pendingId.value ?? activeId.value);
 
 const navEl = ref<HTMLElement | null>(null);
@@ -33,7 +92,8 @@ const navEl = ref<HTMLElement | null>(null);
 const isModified = (event: MouseEvent | TouchEvent) =>
   event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
 
-function markTap(tapped: NavDestination) {
+function markTap(tapped: MobileNavItem) {
+  if (!tapped.to) return;
   pendingId.value = tapped.id;
   skipTransitionTo(tapped.to);
 }
@@ -44,7 +104,7 @@ function onTap(event: MouseEvent) {
   const href = (event.target as HTMLElement | null)
     ?.closest("a")
     ?.getAttribute("href");
-  const tapped = destinations.value.find((d) => d.to === href);
+  const tapped = destinations.value.find((d) => d.to && d.to === href);
   if (tapped) markTap(tapped);
 }
 
@@ -55,10 +115,13 @@ function destinationAt(x: number, y: number) {
       return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
     },
   );
-  return destinations.value.find((d) => d.to === link?.getAttribute("href"));
+  return destinations.value.find(
+    (d) => d.to && d.to === link?.getAttribute("href"),
+  );
 }
 
-function followRetargetedTap(tapped: NavDestination) {
+function followRetargetedTap(tapped: MobileNavItem) {
+  if (!tapped.to) return;
   markTap(tapped);
   document.activeViewTransition?.skipTransition();
   void router.push(tapped.to);
@@ -74,7 +137,7 @@ function onRootTap(event: MouseEvent) {
 useEventListener(document, "click", onRootTap, { capture: true });
 
 const TAP_SLOP_PX = 10;
-let rootTouch: { start: Touch; destination: NavDestination } | null = null;
+let rootTouch: { start: Touch; destination: MobileNavItem } | null = null;
 
 function clearRootTouch() {
   rootTouch = null;
@@ -186,16 +249,20 @@ onBeforeUnmount(() => {
         variant="tab"
         class="r-bottom-nav__group"
         @click.capture="onTap"
+        @update:model-value="onMobileSelect"
       >
         <template #item="{ item }">
+          <NetplayIcon v-if="item.id === 'arena-netplay'" :size="24" />
           <RIcon
-            :icon="NAV_FILLED_ICONS[item.id] ?? item.icon"
-            :size="28"
+            v-else
+            :icon="
+              NAV_FILLED_ICONS[item.id as NavDestinationId] ?? item.icon
+            "
+            :size="24"
             :class="{
               'r-bottom-nav__icon--controller': item.icon === 'mdi-controller',
             }"
           />
-          <span class="r-bottom-nav__label">{{ item.label }}</span>
         </template>
       </RSegmentedControl>
     </nav>
@@ -265,13 +332,12 @@ html.r-reduced-motion .r-bottom-nav__group.r-segmented-control--tab {
 .r-bottom-nav__group.r-segmented-control--tab :deep(.r-segmented-control__btn) {
   flex: 1;
   min-width: 0;
-  flex-direction: column;
+  flex-direction: row;
+  align-items: center;
   justify-content: center;
-  gap: 2px;
-  min-height: 52px;
-  padding: 4px 6px;
+  min-height: 46px;
+  padding: 6px 2px;
   touch-action: manipulation;
-  container-type: inline-size;
 }
 
 /* The controller glyph is wide and short and sits low in its box, so it
