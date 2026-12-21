@@ -106,7 +106,8 @@ const routes = [
     component: routeLayouts.main,
     children: [
       {
-        path: "status",
+        path: "lobby",
+        alias: "/status",
         name: ROUTES.ARENA_STATUS,
         meta: {
           title: "arena.nav.status",

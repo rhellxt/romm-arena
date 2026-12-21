@@ -1,13 +1,13 @@
 {
   "nav": {
     "customization": "Personalização Arena",
-    "status": "Balcão",
+    "status": "Lobby",
     "guide": "Guia",
     "netplay": "Netplay"
   },
   "settings": {
     "title": "Personalização do Arena",
-    "subtitle": "Configure a identidade da instância, tema visual, logo customizado e o balcão de status público.",
+    "subtitle": "Configure a identidade da instância, tema visual, logo customizado e o lobby público.",
     "identitySection": "Identidade da Instância",
     "instanceTitleLabel": "Título da Instância",
     "instanceTitlePlaceholder": "RomM Arena",
@@ -33,9 +33,9 @@
         "description": "Tema visual original do RomM sem sobreposições do Arena."
       }
     },
-    "featuresSection": "Balcão Público",
-    "publicStatusLabel": "Ativar Balcão / Status Público",
-    "publicStatusHint": "Permite acessar a página de status sem login e exibe o mini-widget ao vivo na tela de login.",
+    "featuresSection": "Lobby Público",
+    "publicStatusLabel": "Ativar Lobby Público",
+    "publicStatusHint": "Permite acessar a página do Lobby sem login e exibe o mini-widget ao vivo na tela de login.",
     "guideSection": "Guia do Jogador",
     "guideEnabledLabel": "Ativar página do Guia",
     "guideEnabledHint": "Exibe a página de Guia & FAQ na barra de navegação. Desative se não quiser usar o Guia nesta instância.",
@@ -59,7 +59,7 @@
   "status": {
     "online": "Online",
     "serverOnline": "Servidor Online",
-    "fullDashboard": "Balcão completo",
+    "fullDashboard": "Lobby completo",
     "uptime": "Uptime",
     "yourPlaytime": "Seu tempo jogado",
     "refresh": "Atualizar",

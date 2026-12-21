@@ -77,7 +77,7 @@ watch([loaded, () => config.value.guide_enabled], redirectIfDisabled);
     </header>
 
     <!-- Intro Card -->
-    <section class="arena-guide-box">
+    <section class="arena-guide-box r-card-fade" style="--card-fade-i: 0">
       <h2 class="arena-guide-box__title">
         <RIcon icon="mdi-controller" :size="20" class="arena-guide-icon--cyan" />
         {{ t("arena.guide.introTitle", { name: config.instance_title }) }}
@@ -106,7 +106,7 @@ watch([loaded, () => config.value.guide_enabled], redirectIfDisabled);
     </section>
 
     <!-- Play Methods Card -->
-    <section class="arena-guide-box arena-guide-box--magenta">
+    <section class="arena-guide-box arena-guide-box--magenta r-card-fade" style="--card-fade-i: 1">
       <h2 class="arena-guide-box__title">
         <RIcon icon="mdi-lightning-bolt" :size="20" class="arena-guide-icon--gold" />
         {{
@@ -124,7 +124,7 @@ watch([loaded, () => config.value.guide_enabled], redirectIfDisabled);
       </p>
 
       <div class="arena-methods-grid">
-        <article class="arena-method-card arena-method-card--magenta">
+        <article class="arena-method-card arena-method-card--magenta r-card-fade" style="--card-fade-i: 1">
           <span class="arena-method-badge arena-method-badge--magenta">
             {{ t("arena.guide.ejs.badge") }}
           </span>
@@ -145,7 +145,8 @@ watch([loaded, () => config.value.guide_enabled], redirectIfDisabled);
 
         <article
           v-if="showStreaming"
-          class="arena-method-card arena-method-card--purple"
+          class="arena-method-card arena-method-card--purple r-card-fade"
+          style="--card-fade-i: 2"
         >
           <span class="arena-method-badge arena-method-badge--purple">
             {{ t("arena.guide.streaming.badge") }}
@@ -163,7 +164,10 @@ watch([loaded, () => config.value.guide_enabled], redirectIfDisabled);
           </ul>
         </article>
 
-        <article class="arena-method-card arena-method-card--cyan">
+        <article
+          class="arena-method-card arena-method-card--cyan r-card-fade"
+          :style="{ '--card-fade-i': showStreaming ? 3 : 2 }"
+        >
           <span class="arena-method-badge arena-method-badge--cyan">
             {{ t("arena.guide.romp.badge") }}
           </span>
@@ -179,7 +183,7 @@ watch([loaded, () => config.value.guide_enabled], redirectIfDisabled);
     </section>
 
     <!-- RomP Install & Connect Tutorial -->
-    <section class="arena-guide-box">
+    <section class="arena-guide-box r-card-fade" style="--card-fade-i: 2">
       <h2 class="arena-guide-box__title">
         <RIcon icon="mdi-laptop" :size="20" class="arena-guide-icon--cyan" />
         {{ t("arena.guide.rompTutorial.title") }}
@@ -266,7 +270,7 @@ watch([loaded, () => config.value.guide_enabled], redirectIfDisabled);
     </section>
 
     <!-- RetroAchievements -->
-    <section class="arena-guide-box arena-guide-box--magenta">
+    <section class="arena-guide-box arena-guide-box--magenta r-card-fade" style="--card-fade-i: 3">
       <h2 class="arena-guide-box__title">
         <RIcon icon="mdi-trophy" :size="20" class="arena-guide-icon--gold" />
         {{ t("arena.guide.ra.title") }}
@@ -303,7 +307,7 @@ watch([loaded, () => config.value.guide_enabled], redirectIfDisabled);
     </section>
 
     <!-- FAQ -->
-    <section class="arena-guide-box">
+    <section class="arena-guide-box r-card-fade" style="--card-fade-i: 4">
       <h2 class="arena-guide-box__title">
         <RIcon icon="mdi-help" :size="20" class="arena-guide-icon--magenta" />
         {{ t("arena.guide.faq.title") }}

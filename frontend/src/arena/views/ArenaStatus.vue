@@ -299,7 +299,7 @@ onBeforeUnmount(() => {
     <template v-if="status">
       <!-- 4 KPI Cards -->
       <section class="arena-kpi-row">
-        <div class="arena-kpi-box arena-kpi-box--cyan">
+        <div class="arena-kpi-box arena-kpi-box--cyan r-card-fade" style="--card-fade-i: 0">
           <span class="arena-kpi-box__label">
             {{ t("arena.status.onlinePlayersUpper") }}
           </span>
@@ -310,7 +310,7 @@ onBeforeUnmount(() => {
           </span>
         </div>
 
-        <div class="arena-kpi-box arena-kpi-box--magenta">
+        <div class="arena-kpi-box arena-kpi-box--magenta r-card-fade" style="--card-fade-i: 1">
           <span class="arena-kpi-box__label">
             {{ t("arena.status.gamesUpper") }}
           </span>
@@ -321,7 +321,7 @@ onBeforeUnmount(() => {
           </span>
         </div>
 
-        <div class="arena-kpi-box arena-kpi-box--cyan">
+        <div class="arena-kpi-box arena-kpi-box--cyan r-card-fade" style="--card-fade-i: 2">
           <span class="arena-kpi-box__label">
             {{ t("arena.status.platformsUpper") }}
           </span>
@@ -333,7 +333,7 @@ onBeforeUnmount(() => {
           </span>
         </div>
 
-        <div class="arena-kpi-box arena-kpi-box--purple">
+        <div class="arena-kpi-box arena-kpi-box--purple r-card-fade" style="--card-fade-i: 3">
           <span class="arena-kpi-box__label">
             {{ t("arena.status.libraryUpper") }}
           </span>
@@ -545,7 +545,7 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="arena-rankings-grid">
-          <div class="arena-rank-card arena-rank-card--cyan">
+          <div class="arena-rank-card arena-rank-card--cyan r-card-fade" style="--card-fade-i: 2">
             <div class="arena-rank-card__head">
               <span>{{ t("arena.rankings.topPlayers") }}</span>
               <span>{{ t(periodLabelKey) }}</span>
@@ -596,7 +596,7 @@ onBeforeUnmount(() => {
             </ol>
           </div>
 
-          <div class="arena-rank-card arena-rank-card--magenta">
+          <div class="arena-rank-card arena-rank-card--magenta r-card-fade" style="--card-fade-i: 3">
             <div class="arena-rank-card__head">
               <span>{{ t("arena.rankings.topGames") }}</span>
               <span>{{ t(periodLabelKey) }}</span>
@@ -657,10 +657,11 @@ onBeforeUnmount(() => {
         <div class="arena-recent-grid">
           <component
             :is="user ? 'router-link' : 'div'"
-            v-for="rom in status.recent_roms"
+            v-for="(rom, idx) in status.recent_roms"
             :key="rom.id"
             :to="user ? { name: ROUTES.ROM, params: { id: rom.id } } : undefined"
-            class="arena-recent-card"
+            class="arena-recent-card r-card-fade"
+            :style="{ '--card-fade-i': idx }"
           >
             <div class="arena-recent-card__art">
               <img

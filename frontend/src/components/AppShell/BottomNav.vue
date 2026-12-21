@@ -45,7 +45,7 @@ const destinations = computed<MobileNavItem[]>(() => [
     label: t("arena.nav.status"),
     ariaLabel: t("arena.nav.status"),
     icon: "mdi-poll",
-    to: "/status",
+    to: "/lobby",
   },
   ...(arenaConfig.value.guide_enabled
     ? [
@@ -67,7 +67,12 @@ const destinations = computed<MobileNavItem[]>(() => [
 ]);
 
 const activeId = computed<MobileNavId | null>(() => {
-  if (route.path === "/status" || route.path.startsWith("/status/")) {
+  if (
+    route.path === "/lobby" ||
+    route.path.startsWith("/lobby/") ||
+    route.path === "/status" ||
+    route.path.startsWith("/status/")
+  ) {
     return "arena-status";
   }
   if (route.path === "/guide" || route.path.startsWith("/guide/")) {

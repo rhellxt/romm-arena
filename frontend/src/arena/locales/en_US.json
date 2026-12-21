@@ -1,13 +1,13 @@
 {
   "nav": {
     "customization": "Arena Customization",
-    "status": "Status",
+    "status": "Lobby",
     "guide": "Guide",
     "netplay": "Netplay"
   },
   "settings": {
     "title": "Arena Customization",
-    "subtitle": "Configure instance identity, visual theme, custom logo, and public status dashboard.",
+    "subtitle": "Configure instance identity, visual theme, custom logo, and public lobby.",
     "identitySection": "Instance Identity",
     "instanceTitleLabel": "Instance Title",
     "instanceTitlePlaceholder": "RomM Arena",
@@ -33,9 +33,9 @@
         "description": "Original RomM visual theme without Arena styling overrides."
       }
     },
-    "featuresSection": "Public Dashboard",
-    "publicStatusLabel": "Enable Public Status Dashboard",
-    "publicStatusHint": "Allow visitors to view the status page without signing in and display the live status widget on the login screen.",
+    "featuresSection": "Public Lobby",
+    "publicStatusLabel": "Enable Public Lobby",
+    "publicStatusHint": "Allow visitors to view the Lobby page without signing in and display the live status widget on the login screen.",
     "guideSection": "Player Guide",
     "guideEnabledLabel": "Enable Player Guide page",
     "guideEnabledHint": "Show the Guide & FAQ page in the navigation bar. Turn off to hide the Guide completely.",
@@ -59,7 +59,7 @@
   "status": {
     "online": "Online",
     "serverOnline": "Server Online",
-    "fullDashboard": "Full dashboard",
+    "fullDashboard": "Full lobby",
     "uptime": "Uptime",
     "yourPlaytime": "Your playtime",
     "refresh": "Refresh",

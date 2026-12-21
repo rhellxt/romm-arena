@@ -99,7 +99,7 @@ const videoRef = ref<HTMLVideoElement | null>(null);
 const statusText = ref("");
 const waitMessage = ref("");
 const showWaitOverlay = ref(true);
-const volume = ref(1);
+const volume = ref(0.2);
 const muted = ref(false);
 
 const showStats = ref(false);
@@ -459,6 +459,8 @@ async function startSession(session: ActiveNetplaySession) {
   cleanupSession();
   closed = false;
   showWaitOverlay.value = true;
+  volume.value = 0.2;
+  muted.value = false;
   statusText.value = t("arena.netplay.connecting");
   waitMessage.value = t("arena.netplay.connecting");
   chatMessages.value = [];
