@@ -94,9 +94,23 @@ Netplay entry points: `frontend/src/arena/components/NetplayGuestPlayer.vue` (br
 
 ## Working rules
 
+### Fixes the developer reports: test before committing
+
+When the developer reports a problem they found while testing, apply the fix to the running test
+instance first and ask them to test it there. Commit and push only after they confirm it works;
+until then nothing goes to git.
+
+- Backend: copy the changed files into `/backend` in the test container, then restart it.
+- Frontend: run `npm run build` locally and copy the contents of `frontend/dist/` into
+  `/var/www/html` in the container.
+- The hot patch is lost when the container is recreated; the image CI builds after the commit
+  replaces it.
+
+The developer's private notes say where the test instance runs; never write its address here.
+
 ### Commits, push and documentation (automatic)
 
-On every code change, without asking:
+Once a change is ready (for a reported fix, once the developer has confirmed it), without asking:
 
 1. Run checks in proportion to the change ([Commands](#commands)).
 2. In the same batch, update the documentation it affects: `docs/arena/*.md`, this file,
