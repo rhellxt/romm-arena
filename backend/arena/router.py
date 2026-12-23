@@ -1,5 +1,6 @@
 """FastAPI router for RomM Arena endpoints (/api/arena/*)."""
 
+import time
 from typing import Any
 
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile, status
@@ -20,6 +21,8 @@ from arena.settings_service import (
 from arena.status_service import get_status_payload, list_open_netplay_rooms
 from decorators.auth import protected_route
 from handler.auth.constants import Scope
+from handler.auth.dependencies import can_access, get_permissions
+from models.permission import PermAction, PermEntity
 from utils import get_version
 
 router = APIRouter(prefix="/arena", tags=["arena"])
@@ -29,7 +32,9 @@ def _require_status_access(request: Request) -> None:
     config = get_arena_config()
     if config.public_status_enabled:
         return
-    if not getattr(request.user, "is_authenticated", False):
+    if not getattr(request.user, "is_authenticated", False) or getattr(
+        request.user, "is_kiosk_guest", False
+    ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Public status dashboard is disabled.",
@@ -149,7 +154,7 @@ async def arena_rankings(request: Request) -> dict[str, Any]:
 
 @router.get("/netplay/rooms")
 async def arena_netplay_rooms(request: Request) -> dict[str, Any]:
-    """List open Netplay rooms across all games for authenticated users."""
+    """List open Netplay rooms across every game the authenticated user can see."""
     if not getattr(request.user, "is_authenticated", False) or getattr(
         request.user, "is_kiosk_guest", False
     ):
@@ -157,4 +162,7 @@ async def arena_netplay_rooms(request: Request) -> dict[str, Any]:
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Authentication required.",
         )
-    return await list_open_netplay_rooms()
+    perms = get_permissions(request)
+    if not can_access(perms, PermEntity.EMULATION, PermAction.READ):
+        return {"rooms": [], "ts": int(time.time())}
+    return await list_open_netplay_rooms(perms.can_see_rom)

@@ -34,6 +34,8 @@ function detectListeningTrack(): { playing: boolean; title: string } {
   const audios = document.querySelectorAll<HTMLAudioElement>("audio");
   let anyPlaying = false;
   for (const audio of audios) {
+    // Netplay voice chat plays a live stream, not a soundtrack file.
+    if (audio.srcObject) continue;
     if (!audio.paused && !audio.ended && audio.readyState >= 2) {
       anyPlaying = true;
       break;

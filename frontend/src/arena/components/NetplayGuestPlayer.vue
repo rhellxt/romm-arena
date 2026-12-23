@@ -158,6 +158,7 @@ let everConnected = false;
 let playerIndex = 1;
 let hostSid: string | null = null;
 let hostEncoder = "";
+let myUserid = "";
 let currentRoster: Record<string, RosterMember> = {};
 let remoteDescSet = false;
 let pendingCands: RTCIceCandidateInit[] = [];
@@ -181,6 +182,8 @@ let prevStatsTs = 0;
 let origGetGamepads: (() => (Gamepad | null)[]) | null = null;
 const lastBtnState: Record<number, number> = {};
 const lastAxisState: Record<number, number> = {};
+// Inputs the host currently sees as pressed.
+const heldInputs = new Set<number>();
 
 const codeToEjs = computed(() => {
   const map: Record<string, number> = {};
@@ -403,6 +406,14 @@ function markHostEnded(message?: string) {
   if (hostEnded.value || closed) return;
   hostEnded.value = true;
   stopMicrophone();
+  // Leave the room right away: otherwise RomM makes this guest its host and
+  // keeps listing it in the lobby.
+  try {
+    ws?.close();
+    pc?.close();
+  } catch {
+    // Ignore close errors.
+  }
   if (videoRef.value) {
     try {
       videoRef.value.pause();
@@ -426,12 +437,36 @@ function markHostEnded(message?: string) {
 
 function sendInput(index: number, value: number) {
   if (!inputDc || inputDc.readyState !== "open") return;
+  if (value) heldInputs.add(index);
+  else heldInputs.delete(index);
   try {
     inputDc.send(JSON.stringify({ player: playerIndex, index, value }));
   } catch {
     // Ignore transient DataChannel send errors.
   }
 }
+
+/**
+ * Lets go of everything held. The browser sends no keyup once focus leaves the
+ * game, so a held key would stay pressed on the host. A gamepad button that is
+ * still down is sent again by the next poll.
+ */
+function releaseHeldInputs() {
+  for (const index of [...heldInputs]) sendInput(index, 0);
+  heldInputs.clear();
+  for (const key of Object.keys(lastBtnState)) delete lastBtnState[Number(key)];
+  for (const key of Object.keys(lastAxisState)) {
+    delete lastAxisState[Number(key)];
+  }
+}
+
+function onFocusIn(e: FocusEvent) {
+  if (isTypingInField(e.target)) releaseHeldInputs();
+}
+
+watch(showControls, (open) => {
+  if (open) releaseHeldInputs();
+});
 
 function emitEvent(name: string, payload: unknown) {
   if (!ws || ws.readyState !== WebSocket.OPEN) return;
@@ -474,10 +509,9 @@ function handleSendChat() {
   if (!text) return;
   chatInput.value = "";
   const playerName = authStore.user?.username || "Guest";
-  const userid = String(authStore.user?.id || playerName);
   emitEvent("data-message", {
     "chat-message": {
-      from: userid,
+      from: myUserid,
       to: "all",
       player_name: playerName,
       message: text,
@@ -688,6 +722,9 @@ function cleanupSession() {
   }
   window.removeEventListener("keydown", onKeyDown, true);
   window.removeEventListener("keyup", onKeyUp, true);
+  window.removeEventListener("blur", releaseHeldInputs);
+  window.removeEventListener("focusin", onFocusIn);
+  releaseHeldInputs();
 
   if (inputDc) {
     try {
@@ -768,6 +805,8 @@ async function startSession(session: ActiveNetplaySession) {
   }, 1000);
   window.addEventListener("keydown", onKeyDown, true);
   window.addEventListener("keyup", onKeyUp, true);
+  window.addEventListener("blur", releaseHeldInputs);
+  window.addEventListener("focusin", onFocusIn);
 
   mediaStream = new MediaStream();
   voiceStream = new MediaStream();
@@ -782,6 +821,7 @@ async function startSession(session: ActiveNetplaySession) {
 
   const playerName = authStore.user?.username || "Guest";
   const userid = `${authStore.user?.id || "guest"}-${Math.random().toString(36).slice(2, 7)}`;
+  myUserid = userid;
 
   async function handleOffer(sender: string, offer: RTCSessionDescriptionInit) {
     hostSid = sender;
@@ -813,11 +853,12 @@ async function startSession(session: ActiveNetplaySession) {
       if (!hostEnded.value) {
         statusText.value = `P${playerIndex + 1} · WebRTC: ${pc.connectionState}`;
       }
+      // "disconnected" is often a short network drop; it becomes "failed" when
+      // it doesn't recover.
       if (
         everConnected &&
         !closed &&
-        (pc.connectionState === "disconnected" ||
-          pc.connectionState === "failed" ||
+        (pc.connectionState === "failed" ||
           pc.connectionState === "closed")
       ) {
         markHostEnded();

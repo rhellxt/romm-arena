@@ -114,8 +114,11 @@ const { user } = storeToRefs(authStore);
 const arenaStore = useArenaStore();
 const { config } = storeToRefs(arenaStore);
 
+// The kiosk guest (id -1) is an anonymous visitor, not a signed-in player.
 const isAllowed = computed(
-  () => Boolean(user.value) || config.value.public_status_enabled,
+  () =>
+    config.value.public_status_enabled ||
+    (user.value !== null && user.value.id >= 0),
 );
 
 const status = ref<StatusPayload | null>(null);
