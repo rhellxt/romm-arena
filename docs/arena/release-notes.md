@@ -4,10 +4,10 @@ What changed in RomM Arena, newest first, since the fork began on 2026-12-20 fro
 covers every change, including work users don't see (tests, CI, documentation). The rules that keep
 it up to date are in [GEMINI.md](../../GEMINI.md#release-notes-automatic).
 
-| Version | Date | Status |
-|---|---|---|
-| [Unreleased](#unreleased) | | In progress |
-| [0.1.0-dev](#010-dev) | 2026-12-20 to 21 | Image `latest` only, no tag |
+| Version                   | Date             | Status                      |
+| ------------------------- | ---------------- | --------------------------- |
+| [Unreleased](#unreleased) |                  | In progress                 |
+| [0.1.0-dev](#010-dev)     | 2026-12-20 to 21 | Image `latest` only, no tag |
 
 ## Unreleased
 
@@ -18,6 +18,8 @@ it up to date are in [GEMINI.md](../../GEMINI.md#release-notes-automatic).
 - **Netplay:** chat messages use the same player id as the connection.
 - **Lobby:** when closed to the public, it refuses the kiosk guest too; voice chat no longer counts as
   listening to the Jukebox.
+- **Lobby:** player avatars load again. They come from upstream's `/api/users/<id>/avatar` instead of
+  a path that doesn't exist, and fall back to the initial for visitors without a session.
 - **Tests:** Lobby access and Netplay room visibility; the reset email test expects the Arena title.
 - **Docs:** `GEMINI.md`, `CLAUDE.md` and `docs/arena/`, modelled on RomP Netplay's; README describes
   voice chat and the `/netplay/socket.io` path.

@@ -125,6 +125,12 @@ const status = ref<StatusPayload | null>(null);
 const rankings = ref<RankingsPayload | null>(null);
 const rankTab = ref<"daily" | "weekly" | "monthly">("daily");
 const failedIcons = ref<Record<string, boolean>>({});
+// Keyed by URL: a visitor without a session gets 401 from the avatar endpoint.
+const failedAvatars = ref<Record<string, boolean>>({});
+
+function onAvatarError(url: string | null): void {
+  if (url) failedAvatars.value[url] = true;
+}
 let pollTimer: number | null = null;
 
 function formatUptime(seconds: number): string {
@@ -419,9 +425,10 @@ onBeforeUnmount(() => {
                 <div class="arena-play-card__body">
                   <div class="arena-avatar-ring">
                     <img
-                      v-if="p.avatar_url"
+                      v-if="p.avatar_url && !failedAvatars[p.avatar_url]"
                       :src="p.avatar_url"
                       :alt="p.username"
+                      @error="onAvatarError(p.avatar_url)"
                     />
                     <span v-else>{{
                       p.username.slice(0, 1).toUpperCase()
@@ -467,9 +474,10 @@ onBeforeUnmount(() => {
                 <div class="arena-play-card__body">
                   <div class="arena-avatar-ring arena-avatar-ring--magenta">
                     <img
-                      v-if="l.avatar_url"
+                      v-if="l.avatar_url && !failedAvatars[l.avatar_url]"
                       :src="l.avatar_url"
                       :alt="l.username"
+                      @error="onAvatarError(l.avatar_url)"
                     />
                     <span v-else>{{
                       l.username.slice(0, 1).toUpperCase()
@@ -498,9 +506,10 @@ onBeforeUnmount(() => {
                 <div class="arena-play-card__body">
                   <div class="arena-avatar-ring arena-avatar-ring--cyan">
                     <img
-                      v-if="b.avatar_url"
+                      v-if="b.avatar_url && !failedAvatars[b.avatar_url]"
                       :src="b.avatar_url"
                       :alt="b.username"
+                      @error="onAvatarError(b.avatar_url)"
                     />
                     <span v-else>{{
                       b.username.slice(0, 1).toUpperCase()

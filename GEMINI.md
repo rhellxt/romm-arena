@@ -27,38 +27,38 @@ control, scoped test runs (never the whole backend suite), Trunk, no em-dashes, 
 English only. Read them when the task touches that area. Don't edit them: they change with every
 upstream merge. Where they disagree with this file, this file wins in this fork; the differences are:
 
-| Upstream rule | In this fork |
-|---|---|
-| Branch off `master`, PRs against `master` | Work on `main`; see [Branches and pull requests](#branches-and-pull-requests-automatic) |
-| Disclose AI use in the PR (`AI_POLICY.md`) | Applies to PRs sent to `rommapp/romm`. In this fork, no AI credit in commits (see below) |
-| Link PRs to issues, PR template, screenshots | Only for PRs sent to `rommapp/romm`, or when this fork uses a PR |
+| Upstream rule                                | In this fork                                                                             |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Branch off `master`, PRs against `master`    | Work on `main`; see [Branches and pull requests](#branches-and-pull-requests-automatic)  |
+| Disclose AI use in the PR (`AI_POLICY.md`)   | Applies to PRs sent to `rommapp/romm`. In this fork, no AI credit in commits (see below) |
+| Link PRs to issues, PR template, screenshots | Only for PRs sent to `rommapp/romm`, or when this fork uses a PR                         |
 
 ## Commands
 
-| Goal | Command |
-|---|---|
-| Install the whole environment (pinned Python, uv, Node, Trunk) | `scripts/dev-setup.sh` (`--db` adds MariaDB, Debian/Ubuntu) |
-| Arena backend tests | `cd backend && uv run pytest tests/endpoints/test_arena_lobby_access.py tests/endpoints/test_arena_netplay.py` |
-| Other backend tests | the test file mirroring each changed module, as `AGENTS.md` describes |
-| Backend types | `cd backend && uv run mypy --config-file ../.trunk/configs/mypy.ini .` |
-| Frontend checks | `cd frontend && npm run typecheck && npm run test` |
-| i18n parity (upstream locales) | `cd frontend && python3 src/locales/check_i18n_locales.py` |
-| Lint and format | `trunk fmt && trunk check` |
-| Run locally | `DEVELOPER_SETUP.md`, or Docker with [docs/arena/deployment.md](docs/arena/deployment.md) |
+| Goal                                                           | Command                                                                                   |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Install the whole environment (pinned Python, uv, Node, Trunk) | `scripts/dev-setup.sh` (`--db` adds MariaDB, Debian/Ubuntu)                               |
+| Arena backend tests                                            | `cd backend && uv run pytest -n auto tests/endpoints/test_arena_*.py`                     |
+| Other backend tests                                            | the test file mirroring each changed module, as `AGENTS.md` describes                     |
+| Backend types                                                  | `cd backend && uv run mypy --config-file ../.trunk/configs/mypy.ini .`                    |
+| Frontend checks                                                | `cd frontend && npm run typecheck && npm run test`                                        |
+| i18n parity (upstream locales)                                 | `cd frontend && python3 src/locales/check_i18n_locales.py`                                |
+| Lint and format                                                | `trunk fmt && trunk check`                                                                |
+| Run locally                                                    | `DEVELOPER_SETUP.md`, or Docker with [docs/arena/deployment.md](docs/arena/deployment.md) |
 
 On a push to `main`, CI only builds the Docker image; tests and lint run on pull requests only
 ([details](docs/arena/development.md#ci)). Run the checks above yourself before pushing.
 
 ## Code map
 
-| Path | Role |
-|---|---|
-| `backend/arena/` | Every Arena endpoint (`/api/arena/*`), table, service and helper |
-| `frontend/src/arena/` | Every Arena view, component, store, theme and locale |
-| `backend/tests/endpoints/test_arena_*.py` | Arena endpoint tests |
-| `examples/docker-compose*.yml`, `examples/turnserver.conf.example` | Deployment with TURN |
-| `.github/workflows/docker-arena.yml` | Builds and publishes `ghcr.io/rhellxt/romm-arena` |
-| Small hooks in upstream files | Listed in [docs/arena/architecture.md](docs/arena/architecture.md#hooks-in-upstream-files) |
+| Path                                                               | Role                                                                                       |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| `backend/arena/`                                                   | Every Arena endpoint (`/api/arena/*`), table, service and helper                           |
+| `frontend/src/arena/`                                              | Every Arena view, component, store, theme and locale                                       |
+| `backend/tests/endpoints/test_arena_*.py`                          | Arena endpoint tests                                                                       |
+| `examples/docker-compose*.yml`, `examples/turnserver.conf.example` | Deployment with TURN                                                                       |
+| `.github/workflows/docker-arena.yml`                               | Builds and publishes `ghcr.io/rhellxt/romm-arena`                                          |
+| Small hooks in upstream files                                      | Listed in [docs/arena/architecture.md](docs/arena/architecture.md#hooks-in-upstream-files) |
 
 Netplay entry points: `frontend/src/arena/components/NetplayGuestPlayer.vue` (browser Guest),
 `NetplayLobbyModal.vue` and `netplayLobbyStore.ts` (lobby), `backend/arena/status_service.py`
@@ -127,11 +127,11 @@ something fixed after checking it; until then, write what is still missing.
 
 `docs/arena/release-notes.md` is the project's timeline: every change, internal ones included.
 
-1. **With each change**, add a line under *Unreleased*: the area in bold, then what changed in plain
+1. **With each change**, add a line under _Unreleased_: the area in bold, then what changed in plain
    words. Related commits share one line.
-2. **When raising `ARENA_VERSION`**, turn *Unreleased* into a section for that version with the date
+2. **When raising `ARENA_VERSION`**, turn _Unreleased_ into a section for that version with the date
    and a one-line summary, add the commit links, add its row to the table and leave a new, empty
-   *Unreleased*.
+   _Unreleased_.
 3. **When the image is published** (a `v*` tag), set its status in the table.
 
 ### Bringing in upstream
@@ -204,12 +204,12 @@ commit messages; the only exceptions are the `pt_BR` locale and the Portuguese e
 
 ## Documentation index
 
-| Document | Read it to |
-|---|---|
-| [docs/arena/architecture.md](docs/arena/architecture.md) | understand Arena's modules, endpoints, tables, presence and hooks in upstream files |
-| [docs/arena/netplay.md](docs/arena/netplay.md) | work on the lobby, the browser Guest, signaling, voice, chat or RomP compatibility |
-| [docs/arena/deployment.md](docs/arena/deployment.md) | run the Docker image, set up TURN, a reverse proxy or settings |
-| [docs/arena/development.md](docs/arena/development.md) | set up, test, translate, version, understand CI |
-| [docs/arena/troubleshooting.md](docs/arena/troubleshooting.md) | diagnose a problem; known problems |
-| [docs/arena/release-notes.md](docs/arena/release-notes.md) | see or record what changed |
-| `AGENTS.md`, `docs/BACKEND_ARCHITECTURE.md`, `docs/FRONTEND_ARCHITECTURE.md` | upstream's rules and architecture |
+| Document                                                                     | Read it to                                                                          |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| [docs/arena/architecture.md](docs/arena/architecture.md)                     | understand Arena's modules, endpoints, tables, presence and hooks in upstream files |
+| [docs/arena/netplay.md](docs/arena/netplay.md)                               | work on the lobby, the browser Guest, signaling, voice, chat or RomP compatibility  |
+| [docs/arena/deployment.md](docs/arena/deployment.md)                         | run the Docker image, set up TURN, a reverse proxy or settings                      |
+| [docs/arena/development.md](docs/arena/development.md)                       | set up, test, translate, version, understand CI                                     |
+| [docs/arena/troubleshooting.md](docs/arena/troubleshooting.md)               | diagnose a problem; known problems                                                  |
+| [docs/arena/release-notes.md](docs/arena/release-notes.md)                   | see or record what changed                                                          |
+| `AGENTS.md`, `docs/BACKEND_ARCHITECTURE.md`, `docs/FRONTEND_ARCHITECTURE.md` | upstream's rules and architecture                                                   |

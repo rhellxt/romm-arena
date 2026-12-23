@@ -36,13 +36,22 @@ def _cover_url(path: str | None) -> str | None:
     return f"/assets/romm/resources/{cleaned}"
 
 
-def _avatar_url(path: str | None) -> str | None:
-    cleaned = (path or "").strip().lstrip("/")
-    if not cleaned:
-        return None
-    if cleaned.startswith("assets/"):
-        return f"/{cleaned}"
-    return f"/assets/romm/resources/{cleaned}"
+def _load_user_avatar_urls() -> dict[str, str]:
+    """Map each lowercase username with an avatar to upstream's avatar endpoint URL."""
+    with sync_session() as session:
+        rows = session.execute(
+            select(User.id, User.username, User.updated_at).where(
+                User.avatar_path.is_not(None), User.avatar_path != ""
+            )
+        ).all()
+    # The ts query busts the browser cache when the user uploads a new avatar.
+    return {
+        str(row.username).lower(): (
+            f"/api/users/{row.id}/avatar"
+            f"?ts={int(row.updated_at.timestamp()) if row.updated_at else 0}"
+        )
+        for row in rows
+    }
 
 
 def _query_kpis_and_recent() -> dict[str, Any]:
@@ -228,7 +237,7 @@ async def get_status_payload() -> dict[str, Any]:
             continue
         playing_by_user[username] = {
             "username": username,
-            "avatar_url": _avatar_url(entry.get("avatar_path")),
+            "avatar_url": None,
             "rom_id": entry.get("rom_id"),
             "rom_name": entry.get("rom_name") or "",
             "platform_slug": entry.get("platform_slug") or "",
@@ -249,7 +258,7 @@ async def get_status_payload() -> dict[str, Any]:
         if state == "listening":
             listening_by_user[username] = {
                 "username": username,
-                "avatar_url": _avatar_url(entry.get("avatar_path")),
+                "avatar_url": None,
                 "track_title": entry.get("track_title") or "",
                 "rom_name": entry.get("rom_name") or "",
                 "platform_slug": entry.get("platform_slug") or "",
@@ -257,7 +266,7 @@ async def get_status_payload() -> dict[str, Any]:
         elif state == "playing":
             playing_by_user[username] = {
                 "username": username,
-                "avatar_url": _avatar_url(entry.get("avatar_path")),
+                "avatar_url": None,
                 "rom_id": entry.get("rom_id"),
                 "rom_name": entry.get("rom_name") or "",
                 "platform_slug": entry.get("platform_slug") or "",
@@ -269,7 +278,7 @@ async def get_status_payload() -> dict[str, Any]:
         elif username not in listening_by_user:
             browsing_by_user[username] = {
                 "username": username,
-                "avatar_url": _avatar_url(entry.get("avatar_path")),
+                "avatar_url": None,
             }
 
     # Drop anyone promoted to listening from browsing.
@@ -347,12 +356,11 @@ async def get_status_payload() -> dict[str, Any]:
                 continue
 
             browsing_key = browsing_lower.pop(pname.lower(), None)
-            avatar_url = None
             if browsing_key:
-                avatar_url = browsing_by_user.pop(browsing_key, {}).get("avatar_url")
+                browsing_by_user.pop(browsing_key, None)
             playing_by_user[pname] = {
                 "username": pname,
-                "avatar_url": avatar_url,
+                "avatar_url": None,
                 "rom_id": gid or None,
                 "rom_name": rom_name,
                 "platform_slug": platform_slug,
@@ -363,6 +371,15 @@ async def get_status_payload() -> dict[str, Any]:
                 "netplay": badge,
             }
             playing_lower[pname.lower()] = pname
+
+    avatar_urls = await asyncio.to_thread(_load_user_avatar_urls)
+    for group in (
+        playing_by_user.values(),
+        listening_by_user.values(),
+        browsing_by_user.values(),
+    ):
+        for player in group:
+            player["avatar_url"] = avatar_urls.get(str(player["username"]).lower())
 
     now = datetime.now(timezone.utc)
     uptime_seconds = max(0, int((now - SERVER_STARTED_AT).total_seconds()))
