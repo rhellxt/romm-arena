@@ -100,3 +100,6 @@ frontend/.last-run.json
 
 # mypy
 .mypy_cache
+
+# Private working notes (contain local network details)
+/context.md

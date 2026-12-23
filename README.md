@@ -19,8 +19,8 @@ RomM Arena keeps all arena extensions isolated under `backend/arena/` and `front
 
 - **Multi-Theme & White-Label Branding (`/settings/arena`):** Switch between the built-in **Neon Glass** theme and **RomM Default**, customize instance title, subtitle, and upload a custom logo (applied to the navbar, login screen, favicon, and localized password reset emails).
 - **Live Lobby & Activity Rankings (`/lobby`, alias `/status`):** Real-time players online (playing, browsing, listening to Jukebox), library KPIs, Netplay session badges (Host/Guest + slot count), and Daily/Weekly/Monthly activity leaderboards. Optional public access toggle and live login-screen status strip.
-- **Native Netplay Lobby & Zero-ROM WebRTC Guest Player:** Browse all open Netplay rooms from the navigation bar (`GET /api/arena/netplay/rooms`) and join directly in the browser without downloading the ROM. Includes H.264/Opus WebRTC playback, isolated keyboard and gamepad capture, remappable controls, multi-touch mobile gamepad, room chat with floating toasts, and live WebRTC stats HUD.
-- **RomP Netplay Compatibility:** Native Client Token (`rmm_...`) authentication for `/ws/socket.io` Netplay signaling, `/api/netplay/ice-servers`, and flexible `urls: str | list[str]` ICE server configuration for full crossplay between [RomP Netplay](https://github.com/rhellxt/romp-netplay) and browser players.
+- **Native Netplay Lobby & Zero-ROM WebRTC Guest Player:** Browse all open Netplay rooms from the navigation bar (`GET /api/arena/netplay/rooms`) and join directly in the browser without downloading the ROM. Includes H.264/Opus WebRTC playback, isolated keyboard and gamepad capture, remappable controls, multi-touch mobile gamepad, room chat with `P1`-`P4` tags and floating toasts, voice chat (microphone selector, volume, noise gate, and speaking overlay), a clear "Host ended the stream" screen, and live WebRTC stats HUD.
+- **RomP Netplay Compatibility:** Native Client Token (`rmm_...`) authentication for `/netplay/socket.io` Netplay signaling, `/api/netplay/ice-servers`, and flexible `urls: str | list[str]` ICE server configuration for full crossplay between [RomP Netplay](https://github.com/rhellxt/romp-netplay) and browser players.
 - **Configurable Player Guide (`/guide`):** Built-in player onboarding, RomP setup instructions with dynamic server URL copy, RetroAchievements overview, and FAQ. Admins can toggle the entire Guide on/off, customize intro and on-demand streaming notes, and cloud streaming sections auto-hide whenever streaming is disabled in `config.yml`.
 - **Streaming Offline Gate & EmulatorJS Audio Fix:** Automatically hides unreachable cloud streaming nodes (such as on-demand GPU hosts) without errors, and fixes EmulatorJS WebAudio volume/mute synchronization during Netplay hosting.
 - **Bilingual Arena UI (`en_US` & `pt_BR`):** Full English and Brazilian Portuguese translations for all Arena views, settings, and emails.
@@ -56,6 +56,14 @@ WebRTC Netplay works directly on LAN or permissive NATs, and uses a TURN relay w
            username: netplay
            credential: CHANGE_ME_STRONG_TURN_PASSWORD
    ```
+
+## Documentation
+
+- [Deployment](docs/arena/deployment.md): Docker image, settings, reverse proxy and TURN.
+- [Netplay](docs/arena/netplay.md): lobby, browser Guest, voice, chat and RomP compatibility.
+- [Architecture](docs/arena/architecture.md), [development](docs/arena/development.md),
+  [troubleshooting](docs/arena/troubleshooting.md) and the [release notes](docs/arena/release-notes.md).
+- For AI models and contributors: [GEMINI.md](GEMINI.md) (also read through `CLAUDE.md`).
 
 ## Credits & License
 
