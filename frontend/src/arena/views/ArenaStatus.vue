@@ -251,436 +251,482 @@ onBeforeUnmount(() => {
       class="arena-status-page"
       :class="{ 'arena-status-page--with-nav': Boolean(user) }"
     >
-    <!-- Status dashboard header -->
-    <header class="arena-balcao-head">
-      <div class="arena-balcao-head__brand">
-        <img
-          :src="config.logo_url || '/assets/isotipo.svg'"
-          :alt="config.instance_title"
-          class="arena-balcao-head__logo"
-        />
-        <div>
-          <h1 class="arena-balcao-head__title">{{ config.instance_title }}</h1>
-          <p v-if="config.instance_subtitle" class="arena-balcao-head__sub">
-            {{ config.instance_subtitle }}
-          </p>
-          <span class="arena-balcao-head__ver">v5.5.2</span>
-        </div>
-      </div>
-
-      <div class="arena-balcao-head__right">
-        <span class="arena-status-pill arena-status-pill--online">
-          <span class="arena-dot" />
-          <strong>{{ t("arena.status.serverOnline") }}</strong>
-          <span v-if="status" class="arena-muted">
-            · {{ t("arena.status.uptime") }}
-            {{ formatUptime(status.uptime_seconds) }}
-          </span>
-        </span>
-
-        <span
-          v-if="rankings && rankings.user_total_minutes !== null && user"
-          class="arena-status-pill arena-status-pill--accent"
-        >
-          <RIcon icon="mdi-trophy-outline" :size="14" />
-          {{ t("arena.status.yourPlaytime") }}:
-          <strong>{{ formatMinutes(rankings.user_total_minutes) }}</strong>
-        </span>
-
-        <router-link
-          v-if="!user"
-          :to="{ name: ROUTES.LOGIN }"
-          class="arena-login-btn"
-          :class="{ 'arena-login-btn--neon': config.theme === 'neon' }"
-        >
-          <RIcon icon="mdi-login" :size="15" />
-          <span>{{ t("login.login") }}</span>
-        </router-link>
-      </div>
-    </header>
-
-    <template v-if="status">
-      <!-- 4 KPI Cards -->
-      <section class="arena-kpi-row">
-        <div class="arena-kpi-box arena-kpi-box--cyan r-card-fade" style="--card-fade-i: 0">
-          <span class="arena-kpi-box__label">
-            {{ t("arena.status.onlinePlayersUpper") }}
-          </span>
-          <strong class="arena-kpi-box__val">{{ totalOnline }}</strong>
-          <span class="arena-kpi-box__sub">
-            {{ t("arena.status.playing") }}: {{ playingCount }} ·
-            {{ t("arena.status.inLibrary") }}: {{ browsingCount }}
-          </span>
+      <!-- Status dashboard header -->
+      <header class="arena-balcao-head">
+        <div class="arena-balcao-head__brand">
+          <img
+            :src="config.logo_url || '/assets/isotipo.svg'"
+            :alt="config.instance_title"
+            class="arena-balcao-head__logo"
+          />
+          <div>
+            <h1 class="arena-balcao-head__title">
+              {{ config.instance_title }}
+            </h1>
+            <p v-if="config.instance_subtitle" class="arena-balcao-head__sub">
+              {{ config.instance_subtitle }}
+            </p>
+            <span class="arena-balcao-head__ver">v5.5.2</span>
+          </div>
         </div>
 
-        <div class="arena-kpi-box arena-kpi-box--magenta r-card-fade" style="--card-fade-i: 1">
-          <span class="arena-kpi-box__label">
-            {{ t("arena.status.gamesUpper") }}
+        <div class="arena-balcao-head__right">
+          <span class="arena-status-pill arena-status-pill--online">
+            <span class="arena-dot" />
+            <strong>{{ t("arena.status.serverOnline") }}</strong>
+            <span v-if="status" class="arena-muted">
+              · {{ t("arena.status.uptime") }}
+              {{ formatUptime(status.uptime_seconds) }}
+            </span>
           </span>
-          <strong class="arena-kpi-box__val">{{ status.kpis.roms }}</strong>
-          <span class="arena-kpi-box__sub">
-            {{ t("arena.status.saves") }}: {{ status.kpis.saves }} ·
-            {{ t("arena.status.statesShort") }}: {{ status.kpis.states }}
-          </span>
-        </div>
 
-        <div class="arena-kpi-box arena-kpi-box--cyan r-card-fade" style="--card-fade-i: 2">
-          <span class="arena-kpi-box__label">
-            {{ t("arena.status.platformsUpper") }}
-          </span>
-          <strong class="arena-kpi-box__val">
-            {{ status.kpis.platforms }}
-          </strong>
-          <span class="arena-kpi-box__sub">
-            {{ t("arena.status.catalogedSystems") }}
-          </span>
-        </div>
-
-        <div class="arena-kpi-box arena-kpi-box--purple r-card-fade" style="--card-fade-i: 3">
-          <span class="arena-kpi-box__label">
-            {{ t("arena.status.libraryUpper") }}
-          </span>
-          <strong class="arena-kpi-box__val">
-            {{ formatBytes(status.kpis.library_size_bytes) }}
-          </strong>
-          <span class="arena-kpi-box__sub">
-            {{ t("arena.status.diskSpace") }}
-          </span>
-        </div>
-      </section>
-
-      <!-- Online Players -->
-      <section class="arena-section">
-        <div class="arena-section__head">
-          <h2>
-            {{ t("arena.status.onlineNow") }}
-            <span class="arena-count-badge">{{ totalOnline }}</span>
-          </h2>
-        </div>
-
-        <div v-if="totalOnline === 0" class="arena-empty-box">
-          {{ t("arena.status.noOneOnline") }}
-        </div>
-
-        <div v-else class="arena-online-stack">
-          <div
-            v-if="status.players_playing.length > 0"
-            class="arena-playing-grid"
+          <span
+            v-if="rankings && rankings.user_total_minutes !== null && user"
+            class="arena-status-pill arena-status-pill--accent"
           >
+            <RIcon icon="mdi-trophy-outline" :size="14" />
+            {{ t("arena.status.yourPlaytime") }}:
+            <strong>{{ formatMinutes(rankings.user_total_minutes) }}</strong>
+          </span>
+
+          <router-link
+            v-if="!user"
+            :to="{ name: ROUTES.LOGIN }"
+            class="arena-login-btn"
+            :class="{ 'arena-login-btn--neon': config.theme === 'neon' }"
+          >
+            <RIcon icon="mdi-login" :size="15" />
+            <span>{{ t("login.login") }}</span>
+          </router-link>
+        </div>
+      </header>
+
+      <template v-if="status">
+        <!-- 4 KPI Cards -->
+        <section class="arena-kpi-row">
+          <div
+            class="arena-kpi-box arena-kpi-box--cyan r-card-fade"
+            style="--card-fade-i: 0"
+          >
+            <span class="arena-kpi-box__label">
+              {{ t("arena.status.onlinePlayersUpper") }}
+            </span>
+            <strong class="arena-kpi-box__val">{{ totalOnline }}</strong>
+            <span class="arena-kpi-box__sub">
+              {{ t("arena.status.playing") }}: {{ playingCount }} ·
+              {{ t("arena.status.inLibrary") }}: {{ browsingCount }}
+            </span>
+          </div>
+
+          <div
+            class="arena-kpi-box arena-kpi-box--magenta r-card-fade"
+            style="--card-fade-i: 1"
+          >
+            <span class="arena-kpi-box__label">
+              {{ t("arena.status.gamesUpper") }}
+            </span>
+            <strong class="arena-kpi-box__val">{{ status.kpis.roms }}</strong>
+            <span class="arena-kpi-box__sub">
+              {{ t("arena.status.saves") }}: {{ status.kpis.saves }} ·
+              {{ t("arena.status.statesShort") }}: {{ status.kpis.states }}
+            </span>
+          </div>
+
+          <div
+            class="arena-kpi-box arena-kpi-box--cyan r-card-fade"
+            style="--card-fade-i: 2"
+          >
+            <span class="arena-kpi-box__label">
+              {{ t("arena.status.platformsUpper") }}
+            </span>
+            <strong class="arena-kpi-box__val">
+              {{ status.kpis.platforms }}
+            </strong>
+            <span class="arena-kpi-box__sub">
+              {{ t("arena.status.catalogedSystems") }}
+            </span>
+          </div>
+
+          <div
+            class="arena-kpi-box arena-kpi-box--purple r-card-fade"
+            style="--card-fade-i: 3"
+          >
+            <span class="arena-kpi-box__label">
+              {{ t("arena.status.libraryUpper") }}
+            </span>
+            <strong class="arena-kpi-box__val">
+              {{ formatBytes(status.kpis.library_size_bytes) }}
+            </strong>
+            <span class="arena-kpi-box__sub">
+              {{ t("arena.status.diskSpace") }}
+            </span>
+          </div>
+        </section>
+
+        <!-- Online Players -->
+        <section class="arena-section">
+          <div class="arena-section__head">
+            <h2>
+              {{ t("arena.status.onlineNow") }}
+              <span class="arena-count-badge">{{ totalOnline }}</span>
+            </h2>
+          </div>
+
+          <div v-if="totalOnline === 0" class="arena-empty-box">
+            {{ t("arena.status.noOneOnline") }}
+          </div>
+
+          <div v-else class="arena-online-stack">
             <div
-              v-for="p in status.players_playing"
-              :key="`play-${p.username}`"
-              class="arena-play-card"
+              v-if="status.players_playing.length > 0"
+              class="arena-playing-grid"
             >
               <div
-                v-if="p.cover_url"
-                class="arena-play-card__bg"
-                :style="{ backgroundImage: `url(${p.cover_url})` }"
-              />
-              <div class="arena-play-card__top">
-                <div class="arena-play-badges">
-                  <span class="arena-play-badge">
-                    <span class="arena-dot arena-dot--sm" />
-                    {{ t("arena.status.playingBadge") }}
-                  </span>
-                  <span v-if="p.netplay" class="arena-netplay-pill">
-                    NETPLAY ·
-                    {{
-                      p.netplay.role === "host"
-                        ? t("arena.status.netplayHost")
-                        : t("arena.status.netplayGuest")
-                    }}
-                    ({{ p.netplay.current_players }}/{{ p.netplay.max_players }})
+                v-for="p in status.players_playing"
+                :key="`play-${p.username}`"
+                class="arena-play-card"
+              >
+                <div
+                  v-if="p.cover_url"
+                  class="arena-play-card__bg"
+                  :style="{ backgroundImage: `url(${p.cover_url})` }"
+                />
+                <div class="arena-play-card__top">
+                  <div class="arena-play-badges">
+                    <span class="arena-play-badge">
+                      <span class="arena-dot arena-dot--sm" />
+                      {{ t("arena.status.playingBadge") }}
+                    </span>
+                    <span v-if="p.netplay" class="arena-netplay-pill">
+                      NETPLAY ·
+                      {{
+                        p.netplay.role === "host"
+                          ? t("arena.status.netplayHost")
+                          : t("arena.status.netplayGuest")
+                      }}
+                      ({{ p.netplay.current_players }}/{{
+                        p.netplay.max_players
+                      }})
+                    </span>
+                  </div>
+                  <span class="arena-play-meta">
+                    {{ p.device_type }}
+                    <template v-if="elapsedLabel(p.started_at)">
+                      · {{ elapsedLabel(p.started_at) }}
+                    </template>
                   </span>
                 </div>
-                <span class="arena-play-meta">
-                  {{ p.device_type }}
-                  <template v-if="elapsedLabel(p.started_at)">
-                    · {{ elapsedLabel(p.started_at) }}
-                  </template>
+                <div class="arena-play-card__body">
+                  <div class="arena-avatar-ring">
+                    <img
+                      v-if="p.avatar_url"
+                      :src="p.avatar_url"
+                      :alt="p.username"
+                    />
+                    <span v-else>{{
+                      p.username.slice(0, 1).toUpperCase()
+                    }}</span>
+                  </div>
+                  <div class="arena-play-card__info">
+                    <strong class="arena-play-card__user">{{
+                      p.username
+                    }}</strong>
+                    <div class="arena-play-card__game">{{ p.rom_name }}</div>
+                    <div class="arena-play-card__plat">
+                      <img
+                        v-if="p.platform_slug && !failedIcons[p.platform_slug]"
+                        :src="`/assets/platforms/${p.platform_slug}.svg`"
+                        :alt="p.platform_name"
+                        class="arena-plat-icon"
+                        @error="onIconError(p.platform_slug)"
+                      />
+                      <RIcon v-else icon="mdi-gamepad-variant" :size="14" />
+                      <span>{{ p.platform_name || p.platform_slug }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div
+              v-if="
+                status.players_listening.length > 0 ||
+                status.players_browsing.length > 0
+              "
+              class="arena-playing-grid"
+            >
+              <div
+                v-for="l in status.players_listening"
+                :key="`lst-${l.username}`"
+                class="arena-browse-card arena-browse-card--listening"
+              >
+                <span class="arena-browse-badge arena-browse-badge--listening">
+                  <RIcon icon="mdi-music-note" :size="13" />
+                  {{ t("arena.status.listening").toUpperCase() }}
+                </span>
+                <div class="arena-play-card__body">
+                  <div class="arena-avatar-ring arena-avatar-ring--magenta">
+                    <img
+                      v-if="l.avatar_url"
+                      :src="l.avatar_url"
+                      :alt="l.username"
+                    />
+                    <span v-else>{{
+                      l.username.slice(0, 1).toUpperCase()
+                    }}</span>
+                  </div>
+                  <div class="arena-play-card__info">
+                    <strong class="arena-play-card__user">{{
+                      l.username
+                    }}</strong>
+                    <div class="arena-play-card__plat">
+                      {{ l.track_title || t("arena.status.listening") }}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                v-for="b in status.players_browsing"
+                :key="`br-${b.username}`"
+                class="arena-browse-card"
+              >
+                <span class="arena-browse-badge">
+                  <span class="arena-dot arena-dot--cyan" />
+                  {{ t("arena.status.browsing").toUpperCase() }}
+                </span>
+                <div class="arena-play-card__body">
+                  <div class="arena-avatar-ring arena-avatar-ring--cyan">
+                    <img
+                      v-if="b.avatar_url"
+                      :src="b.avatar_url"
+                      :alt="b.username"
+                    />
+                    <span v-else>{{
+                      b.username.slice(0, 1).toUpperCase()
+                    }}</span>
+                  </div>
+                  <div class="arena-play-card__info">
+                    <strong class="arena-play-card__user">{{
+                      b.username
+                    }}</strong>
+                    <div class="arena-play-card__plat">
+                      {{ config.instance_title }}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Netplay Rooms -->
+        <section v-if="status.netplay_rooms.length > 0" class="arena-section">
+          <div class="arena-section__head">
+            <h2>
+              {{ t("arena.status.netplayRooms") }}
+              <span class="arena-count-badge">
+                {{ status.netplay_rooms.length }}
+              </span>
+            </h2>
+          </div>
+          <div class="arena-netplay-grid">
+            <div
+              v-for="room in status.netplay_rooms"
+              :key="room.session_id"
+              class="arena-netplay-card"
+            >
+              <div class="arena-netplay-card__top">
+                <strong>{{ room.room_name }}</strong>
+                <span class="arena-status-pill">
+                  <RIcon
+                    v-if="room.has_password"
+                    icon="mdi-lock-outline"
+                    :size="13"
+                  />
+                  {{ room.current_players }}/{{ room.max_players }}
                 </span>
               </div>
-              <div class="arena-play-card__body">
-                <div class="arena-avatar-ring">
-                  <img
-                    v-if="p.avatar_url"
-                    :src="p.avatar_url"
-                    :alt="p.username"
-                  />
-                  <span v-else>{{ p.username.slice(0, 1).toUpperCase() }}</span>
-                </div>
-                <div class="arena-play-card__info">
-                  <strong class="arena-play-card__user">{{ p.username }}</strong>
-                  <div class="arena-play-card__game">{{ p.rom_name }}</div>
-                  <div class="arena-play-card__plat">
-                    <img
-                      v-if="p.platform_slug && !failedIcons[p.platform_slug]"
-                      :src="`/assets/platforms/${p.platform_slug}.svg`"
-                      :alt="p.platform_name"
-                      class="arena-plat-icon"
-                      @error="onIconError(p.platform_slug)"
-                    />
-                    <RIcon v-else icon="mdi-gamepad-variant" :size="14" />
-                    <span>{{ p.platform_name || p.platform_slug }}</span>
-                  </div>
-                </div>
+              <div class="arena-muted">
+                {{ room.rom_name || `ROM #${room.game_id}` }} ·
+                {{ room.host_name }}
               </div>
             </div>
           </div>
+        </section>
 
-          <div
-            v-if="
-              status.players_listening.length > 0 ||
-              status.players_browsing.length > 0
-            "
-            class="arena-playing-grid"
-          >
-            <div
-              v-for="l in status.players_listening"
-              :key="`lst-${l.username}`"
-              class="arena-browse-card arena-browse-card--listening"
-            >
-              <span class="arena-browse-badge arena-browse-badge--listening">
-                <RIcon icon="mdi-music-note" :size="13" />
-                {{ t("arena.status.listening").toUpperCase() }}
-              </span>
-              <div class="arena-play-card__body">
-                <div class="arena-avatar-ring arena-avatar-ring--magenta">
-                  <img
-                    v-if="l.avatar_url"
-                    :src="l.avatar_url"
-                    :alt="l.username"
-                  />
-                  <span v-else>{{ l.username.slice(0, 1).toUpperCase() }}</span>
-                </div>
-                <div class="arena-play-card__info">
-                  <strong class="arena-play-card__user">{{ l.username }}</strong>
-                  <div class="arena-play-card__plat">
-                    {{ l.track_title || t("arena.status.listening") }}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div
-              v-for="b in status.players_browsing"
-              :key="`br-${b.username}`"
-              class="arena-browse-card"
-            >
-              <span class="arena-browse-badge">
-                <span class="arena-dot arena-dot--cyan" />
-                {{ t("arena.status.browsing").toUpperCase() }}
-              </span>
-              <div class="arena-play-card__body">
-                <div class="arena-avatar-ring arena-avatar-ring--cyan">
-                  <img
-                    v-if="b.avatar_url"
-                    :src="b.avatar_url"
-                    :alt="b.username"
-                  />
-                  <span v-else>{{ b.username.slice(0, 1).toUpperCase() }}</span>
-                </div>
-                <div class="arena-play-card__info">
-                  <strong class="arena-play-card__user">{{ b.username }}</strong>
-                  <div class="arena-play-card__plat">
-                    {{ config.instance_title }}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Netplay Rooms -->
-      <section v-if="status.netplay_rooms.length > 0" class="arena-section">
-        <div class="arena-section__head">
-          <h2>
-            {{ t("arena.status.netplayRooms") }}
-            <span class="arena-count-badge">
-              {{ status.netplay_rooms.length }}
-            </span>
-          </h2>
-        </div>
-        <div class="arena-netplay-grid">
-          <div
-            v-for="room in status.netplay_rooms"
-            :key="room.session_id"
-            class="arena-netplay-card"
-          >
-            <div class="arena-netplay-card__top">
-              <strong>{{ room.room_name }}</strong>
-              <span class="arena-status-pill">
-                <RIcon
-                  v-if="room.has_password"
-                  icon="mdi-lock-outline"
-                  :size="13"
-                />
-                {{ room.current_players }}/{{ room.max_players }}
-              </span>
-            </div>
-            <div class="arena-muted">
-              {{ room.rom_name || `ROM #${room.game_id}` }} · {{ room.host_name }}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Rankings with Neon Gradient Bars -->
-      <section class="arena-section">
-        <div class="arena-section__head">
-          <h2>{{ t("arena.rankings.title") }}</h2>
-          <div class="arena-tabs">
-            <button
-              v-for="tab in (['daily', 'weekly', 'monthly'] as const)"
-              :key="tab"
-              type="button"
-              class="arena-tab"
-              :class="{
-                'arena-tab--active': rankTab === tab,
-                'arena-tab--neon': config.theme === 'neon',
-              }"
-              @click="rankTab = tab"
-            >
-              {{ t(`arena.rankings.${tab}`) }}
-            </button>
-          </div>
-        </div>
-
-        <div class="arena-rankings-grid">
-          <div class="arena-rank-card arena-rank-card--cyan r-card-fade" style="--card-fade-i: 2">
-            <div class="arena-rank-card__head">
-              <span>{{ t("arena.rankings.topPlayers") }}</span>
-              <span>{{ t(periodLabelKey) }}</span>
-            </div>
-            <p v-if="activeRanking.top_players.length === 0" class="arena-muted">
-              {{ t("arena.rankings.empty") }}
-            </p>
-            <ol v-else class="arena-rank-list">
-              <li
-                v-for="(item, idx) in activeRanking.top_players"
-                :key="item.username"
-                class="arena-rank-row"
+        <!-- Rankings with Neon Gradient Bars -->
+        <section class="arena-section">
+          <div class="arena-section__head">
+            <h2>{{ t("arena.rankings.title") }}</h2>
+            <div class="arena-tabs">
+              <button
+                v-for="tab in ['daily', 'weekly', 'monthly'] as const"
+                :key="tab"
+                type="button"
+                class="arena-tab"
+                :class="{
+                  'arena-tab--active': rankTab === tab,
+                  'arena-tab--neon': config.theme === 'neon',
+                }"
+                @click="rankTab = tab"
               >
-                <div class="arena-rank-row__top">
-                  <span
-                    class="arena-rank-badge"
-                    :class="`arena-rank-badge--${idx + 1}`"
-                  >
-                    #{{ idx + 1 }}
-                  </span>
-                  <div class="arena-rank-row__info">
-                    <strong class="arena-rank-row__name">
-                      {{ item.username }}
-                    </strong>
+                {{ t(`arena.rankings.${tab}`) }}
+              </button>
+            </div>
+          </div>
+
+          <div class="arena-rankings-grid">
+            <div
+              class="arena-rank-card arena-rank-card--cyan r-card-fade"
+              style="--card-fade-i: 2"
+            >
+              <div class="arena-rank-card__head">
+                <span>{{ t("arena.rankings.topPlayers") }}</span>
+                <span>{{ t(periodLabelKey) }}</span>
+              </div>
+              <p
+                v-if="activeRanking.top_players.length === 0"
+                class="arena-muted"
+              >
+                {{ t("arena.rankings.empty") }}
+              </p>
+              <ol v-else class="arena-rank-list">
+                <li
+                  v-for="(item, idx) in activeRanking.top_players"
+                  :key="item.username"
+                  class="arena-rank-row"
+                >
+                  <div class="arena-rank-row__top">
                     <span
-                      v-if="item.unique_games"
-                      class="arena-rank-row__sub"
+                      class="arena-rank-badge"
+                      :class="`arena-rank-badge--${idx + 1}`"
                     >
-                      {{ t("arena.rankings.uniqueGames", item.unique_games) }}
+                      #{{ idx + 1 }}
                     </span>
-                  </div>
-                  <strong
-                    class="arena-rank-row__val"
-                    :class="idx === 0 ? 'arena-val--cyan' : 'arena-val--cyan'"
-                  >
-                    {{ formatMinutes(item.minutes) }}
-                  </strong>
-                </div>
-                <div class="arena-rank-bar">
-                  <div
-                    class="arena-rank-bar__fill"
-                    :style="{
-                      width: `${Math.max(6, (item.minutes / maxPlayerMinutes) * 100)}%`,
-                    }"
-                  />
-                </div>
-              </li>
-            </ol>
-          </div>
-
-          <div class="arena-rank-card arena-rank-card--magenta r-card-fade" style="--card-fade-i: 3">
-            <div class="arena-rank-card__head">
-              <span>{{ t("arena.rankings.topGames") }}</span>
-              <span>{{ t(periodLabelKey) }}</span>
-            </div>
-            <p v-if="activeRanking.top_games.length === 0" class="arena-muted">
-              {{ t("arena.rankings.empty") }}
-            </p>
-            <ol v-else class="arena-rank-list">
-              <li
-                v-for="(item, idx) in activeRanking.top_games"
-                :key="item.rom_id"
-                class="arena-rank-row"
-              >
-                <div class="arena-rank-row__top">
-                  <span
-                    class="arena-rank-badge"
-                    :class="`arena-rank-badge--${idx + 1}`"
-                  >
-                    #{{ idx + 1 }}
-                  </span>
-                  <div class="arena-rank-row__info">
-                    <strong class="arena-rank-row__name">
-                      {{ item.rom_name }}
+                    <div class="arena-rank-row__info">
+                      <strong class="arena-rank-row__name">
+                        {{ item.username }}
+                      </strong>
+                      <span
+                        v-if="item.unique_games"
+                        class="arena-rank-row__sub"
+                      >
+                        {{ t("arena.rankings.uniqueGames", item.unique_games) }}
+                      </span>
+                    </div>
+                    <strong
+                      class="arena-rank-row__val"
+                      :class="idx === 0 ? 'arena-val--cyan' : 'arena-val--cyan'"
+                    >
+                      {{ formatMinutes(item.minutes) }}
                     </strong>
-                    <span class="arena-rank-row__sub">
-                      {{ item.platform_name }}
-                      <template v-if="item.unique_players">
-                        ·
-                        {{
-                          t("arena.rankings.uniquePlayers", item.unique_players)
-                        }}
-                      </template>
-                    </span>
                   </div>
-                  <strong class="arena-rank-row__val arena-val--magenta">
-                    {{ formatMinutes(item.minutes) }}
-                  </strong>
-                </div>
-                <div class="arena-rank-bar">
-                  <div
-                    class="arena-rank-bar__fill"
-                    :style="{
-                      width: `${Math.max(6, (item.minutes / maxGameMinutes) * 100)}%`,
-                    }"
-                  />
-                </div>
-              </li>
-            </ol>
-          </div>
-        </div>
-      </section>
-
-      <!-- Recent ROMs -->
-      <section v-if="status.recent_roms.length > 0" class="arena-section">
-        <div class="arena-section__head">
-          <h2>{{ t("arena.status.recentGames") }}</h2>
-        </div>
-        <div class="arena-recent-grid">
-          <component
-            :is="user ? 'router-link' : 'div'"
-            v-for="(rom, idx) in status.recent_roms"
-            :key="rom.id"
-            :to="user ? { name: ROUTES.ROM, params: { id: rom.id } } : undefined"
-            class="arena-recent-card r-card-fade"
-            :style="{ '--card-fade-i': idx }"
-          >
-            <div class="arena-recent-card__art">
-              <img
-                v-if="rom.cover_url"
-                :src="rom.cover_url"
-                :alt="rom.name"
-                loading="lazy"
-              />
-              <RIcon v-else icon="mdi-gamepad-variant-outline" :size="28" />
+                  <div class="arena-rank-bar">
+                    <div
+                      class="arena-rank-bar__fill"
+                      :style="{
+                        width: `${Math.max(6, (item.minutes / maxPlayerMinutes) * 100)}%`,
+                      }"
+                    />
+                  </div>
+                </li>
+              </ol>
             </div>
-            <div class="arena-recent-card__name">{{ rom.name }}</div>
-            <div class="arena-recent-card__plat">{{ rom.platform_name }}</div>
-          </component>
-        </div>
-      </section>
-    </template>
+
+            <div
+              class="arena-rank-card arena-rank-card--magenta r-card-fade"
+              style="--card-fade-i: 3"
+            >
+              <div class="arena-rank-card__head">
+                <span>{{ t("arena.rankings.topGames") }}</span>
+                <span>{{ t(periodLabelKey) }}</span>
+              </div>
+              <p
+                v-if="activeRanking.top_games.length === 0"
+                class="arena-muted"
+              >
+                {{ t("arena.rankings.empty") }}
+              </p>
+              <ol v-else class="arena-rank-list">
+                <li
+                  v-for="(item, idx) in activeRanking.top_games"
+                  :key="item.rom_id"
+                  class="arena-rank-row"
+                >
+                  <div class="arena-rank-row__top">
+                    <span
+                      class="arena-rank-badge"
+                      :class="`arena-rank-badge--${idx + 1}`"
+                    >
+                      #{{ idx + 1 }}
+                    </span>
+                    <div class="arena-rank-row__info">
+                      <strong class="arena-rank-row__name">
+                        {{ item.rom_name }}
+                      </strong>
+                      <span class="arena-rank-row__sub">
+                        {{ item.platform_name }}
+                        <template v-if="item.unique_players">
+                          ·
+                          {{
+                            t(
+                              "arena.rankings.uniquePlayers",
+                              item.unique_players,
+                            )
+                          }}
+                        </template>
+                      </span>
+                    </div>
+                    <strong class="arena-rank-row__val arena-val--magenta">
+                      {{ formatMinutes(item.minutes) }}
+                    </strong>
+                  </div>
+                  <div class="arena-rank-bar">
+                    <div
+                      class="arena-rank-bar__fill"
+                      :style="{
+                        width: `${Math.max(6, (item.minutes / maxGameMinutes) * 100)}%`,
+                      }"
+                    />
+                  </div>
+                </li>
+              </ol>
+            </div>
+          </div>
+        </section>
+
+        <!-- Recent ROMs -->
+        <section v-if="status.recent_roms.length > 0" class="arena-section">
+          <div class="arena-section__head">
+            <h2>{{ t("arena.status.recentGames") }}</h2>
+          </div>
+          <div class="arena-recent-grid">
+            <component
+              :is="user ? 'router-link' : 'div'"
+              v-for="(rom, idx) in status.recent_roms"
+              :key="rom.id"
+              :to="
+                user ? { name: ROUTES.ROM, params: { id: rom.id } } : undefined
+              "
+              class="arena-recent-card r-card-fade"
+              :style="{ '--card-fade-i': idx }"
+            >
+              <div class="arena-recent-card__art">
+                <img
+                  v-if="rom.cover_url"
+                  :src="rom.cover_url"
+                  :alt="rom.name"
+                  loading="lazy"
+                />
+                <RIcon v-else icon="mdi-gamepad-variant-outline" :size="28" />
+              </div>
+              <div class="arena-recent-card__name">{{ rom.name }}</div>
+              <div class="arena-recent-card__plat">{{ rom.platform_name }}</div>
+            </component>
+          </div>
+        </section>
+      </template>
     </div>
   </div>
 </template>
@@ -821,7 +867,11 @@ onBeforeUnmount(() => {
 }
 
 .arena-status-pill--accent {
-  border-color: color-mix(in srgb, var(--r-color-brand-primary) 48%, transparent);
+  border-color: color-mix(
+    in srgb,
+    var(--r-color-brand-primary) 48%,
+    transparent
+  );
   color: var(--r-color-brand-primary);
 }
 
@@ -838,7 +888,9 @@ onBeforeUnmount(() => {
   background: color-mix(in srgb, var(--r-color-brand-primary) 18%, transparent);
   border: 1px solid
     color-mix(in srgb, var(--r-color-brand-primary) 55%, transparent);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .arena-login-btn--neon {

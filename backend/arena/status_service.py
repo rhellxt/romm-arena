@@ -8,10 +8,10 @@ from collections.abc import Callable
 from datetime import datetime, timezone
 from typing import Any, Final
 
-from sqlalchemy import desc, func, select
-
 from arena.presence import list_presence_entries
 from arena.settings_service import get_arena_config
+from sqlalchemy import desc, func, select
+
 from handler.activity_handler import activity_handler
 from handler.database import db_rom_handler
 from handler.database.base_handler import sync_session
@@ -137,9 +137,7 @@ def _lookup_rom_meta(
     }
 
 
-def _visible_rom_ids(
-    rom_ids: set[int], can_see_rom: Callable[[Any], bool]
-) -> set[int]:
+def _visible_rom_ids(rom_ids: set[int], can_see_rom: Callable[[Any], bool]) -> set[int]:
     visible: set[int] = set()
     for rom_id in rom_ids:
         rom = db_rom_handler.get_rom_visibility(rom_id)
