@@ -21,6 +21,8 @@ it up to date are in [GEMINI.md](../../GEMINI.md#release-notes-automatic).
 - **Tests:** Lobby access and Netplay room visibility; the reset email test expects the Arena title.
 - **Docs:** `GEMINI.md`, `CLAUDE.md` and `docs/arena/`, modelled on RomP Netplay's; README describes
   voice chat and the `/netplay/socket.io` path.
+- **CI:** the image workflow uses the current actions (checkout v7, Docker actions v4 to v7), pinned by
+  commit as upstream does, so it no longer runs on the deprecated Node.js 20.
 
 ## 0.1.0-dev
 
