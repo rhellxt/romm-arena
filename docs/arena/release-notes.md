@@ -7,10 +7,47 @@ it up to date are in [GEMINI.md](../../GEMINI.md#release-notes-automatic).
 | Version                   | Date             | Status                      |
 | ------------------------- | ---------------- | --------------------------- |
 | [Unreleased](#unreleased) |                  | In progress                 |
+| [0.3.0-dev](#030-dev)     | 2026-12-24       | Image `latest` only, no tag |
 | [0.2.0-dev](#020-dev)     | 2026-12-23       | Image `latest` only, no tag |
 | [0.1.0-dev](#010-dev)     | 2026-12-20 to 21 | Image `latest` only, no tag |
 
 ## Unreleased
+
+## 0.3.0-dev
+
+2026-12-24. Browser Netplay players counted in the Lobby and rankings, avatars for visitors, Netplay rooms cleared after a restart, and a login that fits on phones.
+
+- **Lobby, online players:** everyone online shares one grid, playing first, then listening and
+  browsing, filling a row before the next instead of browsing players always starting a new row ([`43794f7`](https://github.com/rhellxt/romm-arena/commit/43794f7)).
+- **Lobby, one card per player:** someone with a tab in a game and another browsing shows only as
+  playing (and listening beats browsing), whatever order the tabs report in ([`5fdc3da`](https://github.com/rhellxt/romm-arena/commit/5fdc3da)).
+- **Netplay after a restart:** rooms no longer stay stuck when RomM restarts mid-game. A restart
+  kills the sockets without their `disconnect`, so their players stayed in the room forever. A new
+  Arena reaper removes players whose socket no worker has seen for 90 s, handing the room over or
+  deleting it when empty ([`6ea7db1`](https://github.com/rhellxt/romm-arena/commit/6ea7db1)).
+- **Lobby, browser Netplay:** a player in a Netplay room from the browser shows as playing on
+  "Web browser" with the time played, like the host, instead of a bare "Netplay". Presence keeps
+  when the game started, and the rankings collector now credits those minutes too. A game in a
+  background tab keeps sending heartbeats, and each page load has its own tab id, so a duplicated
+  tab no longer overwrites the playing one ([`43794f7`](https://github.com/rhellxt/romm-arena/commit/43794f7)).
+- **Screenshots:** the Lobby screenshot and the Webrcade background (`gallery.png`) show the
+  RomM Arena version instead of RomM's `v5.5.2` ([`9cd4f8a`](https://github.com/rhellxt/romm-arena/commit/9cd4f8a)).
+- **Lobby avatars:** visitors to the public Lobby see players' profile pictures. They come from
+  the new `GET /api/arena/avatars/{user_id}`, which follows the Lobby's access rules and shows a
+  visitor only the people online, instead of upstream's endpoint, which needs a session ([`5fdc3da`](https://github.com/rhellxt/romm-arena/commit/5fdc3da)).
+- **Login on phones:** the Lobby strip above the sign-in card is compact (smaller cards and chips,
+  no card captions), the card's logo, title and spacing shrink, and the whole page scrolls instead
+  of pushing the card under the language bar, so pull-to-refresh works ([`b6665ef`](https://github.com/rhellxt/romm-arena/commit/b6665ef)).
+- **README:** a screenshot of RomP Netplay hosting and the browser joining, labelled Host and
+  Client; the Guide screenshot shows port 8080 ([`9cd4f8a`](https://github.com/rhellxt/romm-arena/commit/9cd4f8a)).
+- **Checks:** `npm run typecheck`, mypy and the whole frontend suite pass again. The browser Guest
+  narrows values that may be missing, the Arena routes are in the e2e page map, and the upstream
+  tests for `AppNav`, `BottomNav`, `AuthLayout`, `router` and `usePageTitle` know the Arena tabs,
+  routes, messages and instance title. The mobile Guide tab uses a filled icon like its neighbours ([`ccf666e`](https://github.com/rhellxt/romm-arena/commit/ccf666e)).
+- **Login:** the version tag shows the RomM Arena version (such as `0.2.0-dev`), linked to these
+  release notes, instead of upstream's `development`. The Lobby header shows the RomM Arena version
+  too, instead of RomM's `5.5.2` ([`29ef011`](https://github.com/rhellxt/romm-arena/commit/29ef011), [`5fdc3da`](https://github.com/rhellxt/romm-arena/commit/5fdc3da)).
+- **Docs:** avatars, presence, the Netplay reaper and known problems in `docs/arena/` ([`fa418d6`](https://github.com/rhellxt/romm-arena/commit/fa418d6)).
 
 ## 0.2.0-dev
 
