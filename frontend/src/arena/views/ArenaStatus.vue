@@ -112,7 +112,7 @@ const status = ref<StatusPayload | null>(null);
 const rankings = ref<RankingsPayload | null>(null);
 const rankTab = ref<"daily" | "weekly" | "monthly">("daily");
 const failedIcons = ref<Record<string, boolean>>({});
-// Keyed by URL: a visitor without a session gets 401 from the avatar endpoint.
+// Keyed by URL: a visitor gets 404 once the player leaves the Lobby.
 const failedAvatars = ref<Record<string, boolean>>({});
 
 function onAvatarError(url: string | null): void {
@@ -296,7 +296,9 @@ onBeforeUnmount(() => {
                 }}</span>
               </template>
             </p>
-            <span class="arena-balcao-head__ver">v5.5.2</span>
+            <span class="arena-balcao-head__ver"
+              >v{{ config.arena_version }}</span
+            >
           </div>
         </div>
 
@@ -1218,16 +1220,16 @@ onBeforeUnmount(() => {
   color: var(--lb-muted);
 }
 
+/* One grid for everyone online: playing cards first, then listening and
+   browsing, filling a row before starting the next. */
 .arena-online-stack {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
   gap: 16px;
 }
 
 .arena-playing-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
-  gap: 16px;
+  display: contents;
 }
 
 .arena-play-card {

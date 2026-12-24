@@ -42,6 +42,19 @@ async def update_presence(
         await async_cache.delete(key)
         return
 
+    now = datetime.now(timezone.utc).isoformat()
+    started_at = now
+    if payload.state == "playing":
+        # Keep the start across heartbeats while the same game goes on.
+        previous = await _read_entry(key)
+        if (
+            previous
+            and previous.get("state") == "playing"
+            and previous.get("rom_id") == payload.rom_id
+            and previous.get("started_at")
+        ):
+            started_at = str(previous["started_at"])
+
     record = {
         "user_id": user_id,
         "username": username,
@@ -52,9 +65,27 @@ async def update_presence(
         "platform_slug": (payload.platform_slug or "").strip(),
         "platform_name": (payload.platform_name or "").strip(),
         "track_title": (payload.track_title or "").strip(),
-        "updated_at": datetime.now(timezone.utc).isoformat(),
+        "started_at": started_at,
+        "updated_at": now,
     }
     await async_cache.set(key, json.dumps(record), ex=PRESENCE_TTL_SECONDS)
+
+
+def _parse_entry(raw: Any) -> dict[str, Any] | None:
+    if not raw:
+        return None
+    try:
+        text = raw.decode("utf-8") if isinstance(raw, bytes) else str(raw)
+        parsed = json.loads(text)
+    except (ValueError, TypeError):
+        return None
+    if isinstance(parsed, dict) and parsed.get("username"):
+        return parsed
+    return None
+
+
+async def _read_entry(key: str) -> dict[str, Any] | None:
+    return _parse_entry(await async_cache.get(key))
 
 
 async def list_presence_entries() -> list[dict[str, Any]]:
@@ -69,13 +100,7 @@ async def list_presence_entries() -> list[dict[str, Any]]:
 
     raw_values = await async_cache.mget(keys)
     for raw in raw_values:
-        if not raw:
-            continue
-        try:
-            text = raw.decode("utf-8") if isinstance(raw, bytes) else str(raw)
-            parsed = json.loads(text)
-            if isinstance(parsed, dict) and parsed.get("username"):
-                entries.append(parsed)
-        except (ValueError, TypeError):
-            continue
+        entry = _parse_entry(raw)
+        if entry is not None:
+            entries.append(entry)
     return entries

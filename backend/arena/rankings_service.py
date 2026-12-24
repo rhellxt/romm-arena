@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Mapping, Sequence
 from datetime import datetime, timedelta, timezone
 from typing import Any, Final
 
+from arena.db import arena_play_minutes_table, ensure_arena_tables
+from arena.presence import list_presence_entries
 from sqlalchemy import desc, func, select
 
-from arena.db import arena_play_minutes_table, ensure_arena_tables
 from handler.activity_handler import activity_handler
 from handler.database.base_handler import sync_session
 from handler.redis_handler import async_cache
@@ -24,7 +26,7 @@ def _today_bucket() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
 
-def _record_minutes_sync(entries: list[dict[str, Any]]) -> None:
+def _record_minutes_sync(entries: Sequence[Mapping[str, Any]]) -> None:
     if not entries:
         return
     ensure_arena_tables()
@@ -32,7 +34,7 @@ def _record_minutes_sync(entries: list[dict[str, Any]]) -> None:
     now = datetime.now(timezone.utc)
 
     # Deduplicate by (username, rom_id) so multiple tabs do not double-count.
-    unique: dict[tuple[str, int], dict[str, Any]] = {}
+    unique: dict[tuple[str, int], Mapping[str, Any]] = {}
     for entry in entries:
         username = str(entry.get("username") or "").strip()
         rom_id = entry.get("rom_id")
@@ -101,9 +103,16 @@ async def collect_active_minutes_once() -> None:
     if not acquired:
         return
 
-    active = await activity_handler.get_all_active()
-    if active:
-        await asyncio.to_thread(_record_minutes_sync, list(active))
+    entries: list[Mapping[str, Any]] = list(await activity_handler.get_all_active())
+    # A browser Netplay Guest sends no game activity, only presence.
+    try:
+        presence = await list_presence_entries()
+    except Exception:
+        log.warning("RomM Arena collector could not read presence", exc_info=True)
+        presence = []
+    entries += [e for e in presence if e.get("state") == "playing"]
+    if entries:
+        await asyncio.to_thread(_record_minutes_sync, entries)
 
 
 async def start_rankings_collector() -> None:

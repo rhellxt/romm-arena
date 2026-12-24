@@ -1,28 +1,24 @@
 import { watch } from "vue";
+import { useNetplayLobbyStore } from "@/arena/netplayLobbyStore";
 import api from "@/services/api";
 import storeAuth from "@/stores/auth";
 
 const HEARTBEAT_MS = 25_000;
-const TAB_ID_KEY = "arena_tab_id";
 
 let started = false;
 let timer: number | null = null;
 let lastSignature = "";
 
+// One id per page load. sessionStorage would be copied into a duplicated tab,
+// and two tabs sharing an id overwrite each other's state. A reload doesn't
+// leave a ghost: the old page's offline beacon clears its entry.
+const TAB_ID =
+  typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+
 function getTabId(): string {
-  try {
-    let id = sessionStorage.getItem(TAB_ID_KEY);
-    if (!id) {
-      id =
-        typeof crypto !== "undefined" && "randomUUID" in crypto
-          ? crypto.randomUUID()
-          : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-      sessionStorage.setItem(TAB_ID_KEY, id);
-    }
-    return id;
-  } catch {
-    return "tab-default";
-  }
+  return TAB_ID;
 }
 
 function readCsrfCookie(): string {
@@ -52,16 +48,37 @@ async function sendHeartbeat(force = false): Promise<void> {
   const authStore = storeAuth();
   if (!authStore.user?.id) return;
 
+  // A browser Guest sends no game activity, so presence says what it plays.
+  const room = useNetplayLobbyStore().activeSession?.room;
   const audio = detectListeningTrack();
-  const payload = {
-    tab_id: getTabId(),
-    online: true,
-    state: audio.playing ? ("listening" as const) : ("browsing" as const),
-    track_title: audio.playing ? audio.title : undefined,
-  };
+  const payload = room
+    ? {
+        tab_id: getTabId(),
+        online: true,
+        state: "playing" as const,
+        rom_id: room.game_id || undefined,
+        rom_name: room.rom_name || room.room_name,
+        platform_slug: room.platform_slug || undefined,
+        platform_name: room.platform_name || undefined,
+      }
+    : {
+        tab_id: getTabId(),
+        online: true,
+        state: audio.playing ? ("listening" as const) : ("browsing" as const),
+        track_title: audio.playing ? audio.title : undefined,
+      };
 
-  const sig = `${payload.state}:${payload.track_title ?? ""}`;
-  if (!force && sig === lastSignature && document.visibilityState === "hidden") {
+  const sig = `${payload.state}:${room?.session_id ?? ""}:${
+    "track_title" in payload ? (payload.track_title ?? "") : ""
+  }`;
+  // A hidden tab that is only browsing may fall silent, but a game in a
+  // background tab is still being played.
+  if (
+    !force &&
+    !room &&
+    sig === lastSignature &&
+    document.visibilityState === "hidden"
+  ) {
     return;
   }
   lastSignature = sig;
@@ -122,6 +139,12 @@ export function startPresenceTracker(): void {
       }
     },
     { immediate: true },
+  );
+
+  // Joining or leaving a Netplay room shows in the Lobby right away.
+  watch(
+    () => useNetplayLobbyStore().activeSession?.room.session_id ?? null,
+    () => void sendHeartbeat(true),
   );
 
   document.addEventListener("visibilitychange", () => {
