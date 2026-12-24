@@ -75,16 +75,16 @@ async def authenticate_netplay_bearer(
         return user, effective_scopes
 
     try:
-        user, claims = await oauth_handler.get_current_active_user_from_bearer_token(
-            token
+        bearer_user, claims = (
+            await oauth_handler.get_current_active_user_from_bearer_token(token)
         )
     except HTTPException:
         return None
 
-    if user is None or claims is None or claims.get("type") != "access":
+    if bearer_user is None or claims is None or claims.get("type") != "access":
         return None
 
     token_scopes = set(str(claims.get("scopes", "")).split())
-    overlapping = list(token_scopes & set(user.oauth_scopes))
-    user.set_last_active()
-    return user, overlapping
+    overlapping = list(token_scopes & set(bearer_user.oauth_scopes))
+    bearer_user.set_last_active()
+    return bearer_user, overlapping

@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RouteLocationNormalized } from "vue-router";
+import { mergeArenaLocale } from "@/arena/locales";
 import i18n, { localesReady } from "@/locales";
 import router, { applyRouteTitle, ROUTES } from "@/plugins/router";
 import storeAuth from "@/stores/auth";
@@ -27,6 +28,8 @@ vi.mock("@/views/PlatformsIndex.vue", stubView);
 describe("route titles", () => {
   beforeAll(async () => {
     await localesReady;
+    // Arena: its route titles resolve once its messages are merged.
+    await mergeArenaLocale("en_US");
   });
 
   it("stores i18n keys that resolve against the locale messages", () => {
@@ -40,7 +43,8 @@ describe("route titles", () => {
     for (const title of titles) {
       // Route definitions must hold the key, not an eagerly translated
       // string: messages load after the route table is built.
-      expect(title).toMatch(/^[a-z0-9-]+\.[a-z0-9-]+$/);
+      // Arena: its keys sit one level deeper, under `arena.`.
+      expect(title).toMatch(/^(arena\.)?[a-z0-9-]+\.[a-z0-9-]+$/);
       expect(i18n.global.t(title)).not.toBe(title);
     }
   });

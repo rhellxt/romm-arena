@@ -7,10 +7,11 @@ describe("usePageTitle", () => {
     document.title = "Route title";
   });
 
-  it("follows the source, falling back to RomM while it is empty", async () => {
+  // Arena: the fallback is the instance title, "RomM Arena" by default.
+  it("follows the source, falling back to the instance title while it is empty", async () => {
     const name = ref<string | null>(null);
     effectScope().run(() => usePageTitle(() => name.value));
-    expect(document.title).toBe("RomM");
+    expect(document.title).toBe("RomM Arena");
 
     name.value = "Chrono Trigger";
     await nextTick();

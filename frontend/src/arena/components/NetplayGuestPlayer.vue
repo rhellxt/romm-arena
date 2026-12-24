@@ -92,7 +92,10 @@ const DEFAULT_GP_BINDS: Record<number, number> = {
 const KEY_STORAGE = "arena_netplay_keymap_v1";
 const GP_STORAGE = "arena_netplay_gpmap_v1";
 
-function loadMap<T extends Record<number, unknown>>(key: string, fallback: T): T {
+function loadMap<T extends Record<number, unknown>>(
+  key: string,
+  fallback: T,
+): T {
   try {
     const raw = JSON.parse(localStorage.getItem(key) || "null");
     if (raw && typeof raw === "object") return { ...fallback, ...raw };
@@ -223,8 +226,8 @@ function resolveSlotPrefix(fromUid?: string, fromName?: string): string {
     if (idx >= 0) return `P${idx + 1} `;
   }
   if (fromName) {
-    for (let i = 0; i < keys.length; i++) {
-      const u = currentRoster[keys[i]];
+    for (const [i, key] of keys.entries()) {
+      const u = currentRoster[key];
       if (u && u.player_name === fromName) return `P${i + 1} `;
     }
   }
@@ -360,8 +363,8 @@ async function startMicrophone() {
       if (!micEnabled.value || !micAnalyser || !micProcessedTrack) return;
       micAnalyser.getFloatTimeDomainData(timeBuf);
       let sum = 0;
-      for (let i = 0; i < timeBuf.length; i++) {
-        sum += timeBuf[i] * timeBuf[i];
+      for (const sample of timeBuf) {
+        sum += sample * sample;
       }
       const rms = Math.sqrt(sum / timeBuf.length);
       const thresh = NOISE_GATE_THRESHOLDS[noiseGate.value];
@@ -858,8 +861,7 @@ async function startSession(session: ActiveNetplaySession) {
       if (
         everConnected &&
         !closed &&
-        (pc.connectionState === "failed" ||
-          pc.connectionState === "closed")
+        (pc.connectionState === "failed" || pc.connectionState === "closed")
       ) {
         markHostEnded();
       }
@@ -922,12 +924,13 @@ async function startSession(session: ActiveNetplaySession) {
     const audioTransceivers = pc
       .getTransceivers()
       .filter((tr) => tr.receiver?.track?.kind === "audio");
-    if (audioTransceivers.length >= 2) {
-      voiceTransceiver = audioTransceivers[audioTransceivers.length - 1];
-      voiceTransceiver.direction = "sendrecv";
-      if (micEnabled.value && micProcessedTrack && voiceTransceiver.sender) {
+    const lastAudio = audioTransceivers.at(-1);
+    if (audioTransceivers.length >= 2 && lastAudio) {
+      voiceTransceiver = lastAudio;
+      lastAudio.direction = "sendrecv";
+      if (micEnabled.value && micProcessedTrack && lastAudio.sender) {
         try {
-          await voiceTransceiver.sender.replaceTrack(micProcessedTrack);
+          await lastAudio.sender.replaceTrack(micProcessedTrack);
         } catch {
           // Ignore replaceTrack error before connection.
         }
@@ -991,9 +994,8 @@ async function startSession(session: ActiveNetplaySession) {
         const keys = Object.keys(roster);
         const myIdx = keys.indexOf(userid);
         if (myIdx >= 0) playerIndex = myIdx;
-        if (keys.length && roster[keys[0]]?.socketId) {
-          hostSid = roster[keys[0]].socketId ?? null;
-        }
+        const firstSid = keys[0] ? roster[keys[0]]?.socketId : undefined;
+        if (firstSid) hostSid = firstSid;
         statusText.value = `P${playerIndex + 1} · ${t("arena.netplay.waitingVideo")}`;
         waitMessage.value = `P${playerIndex + 1} (${playerName}) · ${t("arena.netplay.waitingVideo")}`;
         window.setTimeout(() => {
@@ -1016,7 +1018,7 @@ async function startSession(session: ActiveNetplaySession) {
         if (cb) {
           pendingAcks.delete(Number(m[1]));
           try {
-            cb(JSON.parse(m[2]));
+            cb(JSON.parse(m[2] ?? ""));
           } catch {
             cb([]);
           }
@@ -1040,7 +1042,7 @@ async function startSession(session: ActiveNetplaySession) {
         const keys = Object.keys(currentRoster);
         const idx = keys.indexOf(userid);
         if (idx >= 0) playerIndex = idx;
-        const first = currentRoster[keys[0]];
+        const first = keys[0] ? currentRoster[keys[0]] : undefined;
         if (!hostSid && first?.socketId) {
           hostSid = first.socketId;
         } else if (
@@ -1219,18 +1221,8 @@ onBeforeUnmount(() => {
       </header>
 
       <div class="arena-npp-stage">
-        <video
-          ref="videoRef"
-          class="arena-npp-video"
-          autoplay
-          playsinline
-        />
-        <audio
-          ref="voiceAudioRef"
-          autoplay
-          playsinline
-          style="display: none"
-        />
+        <video ref="videoRef" class="arena-npp-video" autoplay playsinline />
+        <audio ref="voiceAudioRef" autoplay playsinline style="display: none" />
 
         <!-- Unified top-left HUD column: Stats -> Voice Speakers -> Chat Toasts -->
         <div class="arena-npp-hud-col">
@@ -1306,7 +1298,7 @@ onBeforeUnmount(() => {
             </span>
             <div class="arena-npp-gate-btns">
               <button
-                v-for="lvl in (['low', 'medium', 'high'] as const)"
+                v-for="lvl in ['low', 'medium', 'high'] as const"
                 :key="lvl"
                 type="button"
                 class="arena-npp-tool-btn"

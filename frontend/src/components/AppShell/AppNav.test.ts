@@ -4,6 +4,8 @@ import { computed, nextTick, ref } from "vue";
 import AppNav from "./AppNav.vue";
 
 vi.mock("vue-i18n");
+// Arena: AppNav highlights its tabs from the route.
+vi.mock("vue-router", () => ({ useRoute: () => ({ path: "/" }) }));
 
 vi.mock("@/composables/useNavDestinations", () => ({
   useNavDestinations: () => ({

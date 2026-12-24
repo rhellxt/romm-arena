@@ -28,7 +28,8 @@ const router = useRouter();
 const netplayLobby = useNetplayLobbyStore();
 const { config: arenaConfig } = storeToRefs(useArenaStore());
 
-type MobileNavId = NavDestinationId | "arena-status" | "arena-guide" | "arena-netplay";
+type MobileNavId =
+  NavDestinationId | "arena-status" | "arena-guide" | "arena-netplay";
 
 interface MobileNavItem {
   id: MobileNavId;
@@ -53,7 +54,7 @@ const destinations = computed<MobileNavItem[]>(() => [
           id: "arena-guide" as const,
           label: t("arena.nav.guide"),
           ariaLabel: t("arena.nav.guide"),
-          icon: "mdi-book-open-variant-outline",
+          icon: "mdi-book-open-variant",
           to: "/guide",
         },
       ]
@@ -260,9 +261,7 @@ onBeforeUnmount(() => {
           <NetplayIcon v-if="item.id === 'arena-netplay'" :size="24" />
           <RIcon
             v-else
-            :icon="
-              NAV_FILLED_ICONS[item.id as NavDestinationId] ?? item.icon
-            "
+            :icon="NAV_FILLED_ICONS[item.id as NavDestinationId] ?? item.icon"
             :size="24"
             :class="{
               'r-bottom-nav__icon--controller': item.icon === 'mdi-controller',

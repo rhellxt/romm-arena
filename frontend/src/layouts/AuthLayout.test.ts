@@ -6,6 +6,8 @@ import type { Events } from "@/types/emitter";
 import AuthLayout from "./AuthLayout.vue";
 
 vi.mock("vue-i18n");
+// Arena: the layout checks for the login route.
+vi.mock("vue-router", () => ({ useRoute: () => ({ name: "login" }) }));
 
 vi.mock("@/composables/useBreakpoint", () => ({
   installBreakpointAttribute: vi.fn(),
@@ -23,6 +25,7 @@ describe("AuthLayout", () => {
         provide: { emitter },
         stubs: {
           LanguageSelector: true,
+          LoginStatusWidget: true,
           RIcon: true,
           RouterView: true,
           VersionTag: true,

@@ -101,4 +101,4 @@ async def get_rooms(
 @protected_route(router.get, "/ice-servers", [Scope.ROMS_READ])
 async def get_ice_servers(request: Request) -> list[dict[str, Any]]:
     """Return configured WebRTC ICE servers for Netplay clients."""
-    return list(cm.config.EJS_NETPLAY_ICE_SERVERS or [])
+    return [dict(server) for server in cm.config.EJS_NETPLAY_ICE_SERVERS or []]

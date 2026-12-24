@@ -123,6 +123,10 @@ describe("BottomNav", () => {
       undefined,
       "page",
       undefined,
+      // Arena: Lobby, Guide and Netplay.
+      undefined,
+      undefined,
+      undefined,
     ]);
 
     await tabs[1]?.trigger("click");
