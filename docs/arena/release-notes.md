@@ -7,15 +7,21 @@ it up to date are in [GEMINI.md](../../GEMINI.md#release-notes-automatic).
 | Version                   | Date             | Status                      |
 | ------------------------- | ---------------- | --------------------------- |
 | [Unreleased](#unreleased) |                  | In progress                 |
+| [0.4.0](#040)             | 2026-12-24       | Image `0.4.0`, tag `v0.4.0` |
 | [0.3.0-dev](#030-dev)     | 2026-12-24       | Image `latest` only, no tag |
 | [0.2.0-dev](#020-dev)     | 2026-12-23       | Image `latest` only, no tag |
 | [0.1.0-dev](#010-dev)     | 2026-12-20 to 21 | Image `latest` only, no tag |
 
 ## Unreleased
 
+## 0.4.0
+
+2026-12-24. The first release with a fixed tag and image (`ghcr.io/rhellxt/romm-arena:0.4.0`), with link previews that follow the instance's branding.
+
 - **Link previews:** a link to the instance shared in a chat app or social network shows its title,
   subtitle and logo. nginx includes `og:` tags into `index.html` through SSI, from the new
-  `GET /api/arena/meta`; a slow or failing backend gives a page without them, never a stuck one.
+  `GET /api/arena/meta`; a slow or failing backend gives a page without them, never a stuck one ([`045e64f`](https://github.com/rhellxt/romm-arena/commit/045e64f)).
+- **Release:** `ARENA_VERSION` is `0.4.0`, the first version without `-dev`, published as the `v0.4.0` tag.
 
 ## 0.3.0-dev
 
