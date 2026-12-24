@@ -1,28 +1,37 @@
 import { watch } from "vue";
-import i18n from "@/locales";
-import enUS from "@/arena/locales/en_US.json";
-import ptBR from "@/arena/locales/pt_BR.json";
+import i18n, { loadLocale } from "@/locales";
 
-const ARENA_MESSAGES: Record<string, Record<string, unknown>> = {
-  en_US: enUS,
-  en_GB: enUS,
-  pt_BR: ptBR,
-};
+type Messages = Record<string, unknown>;
 
-function mergeForLocale(locale: string): void {
-  const messages = ARENA_MESSAGES[locale] ?? enUS;
+// One file per upstream locale; en_GB reuses en_US, anything missing falls back to English.
+const modules = import.meta.glob<{ default: Messages }>("./*.json", {
+  eager: true,
+});
+
+export const ARENA_MESSAGES: Record<string, Messages> = {};
+for (const [path, mod] of Object.entries(modules)) {
+  const locale = path.match(/\.\/([A-Za-z_]+)\.json$/)?.[1];
+  if (locale) ARENA_MESSAGES[locale] = mod.default;
+}
+const ENGLISH: Messages = ARENA_MESSAGES.en_US ?? {};
+ARENA_MESSAGES.en_GB ??= ENGLISH;
+
+// Upstream's loadLocale replaces a locale's whole bundle when it lands, so
+// the Arena strings are merged only after it, or they would be wiped.
+export async function mergeArenaLocale(locale: string): Promise<void> {
+  await loadLocale(locale);
+  const messages = ARENA_MESSAGES[locale] ?? ENGLISH;
   i18n.global.mergeLocaleMessage(locale, { arena: messages });
 }
 
 export function registerArenaLocales(): void {
-  mergeForLocale("en_US");
-  mergeForLocale("pt_BR");
-  mergeForLocale(String(i18n.global.locale.value));
+  void mergeArenaLocale("en_US");
+  void mergeArenaLocale(String(i18n.global.locale.value));
 
   watch(
     () => i18n.global.locale.value,
     (locale) => {
-      mergeForLocale(String(locale));
+      void mergeArenaLocale(String(locale));
     },
   );
 }
