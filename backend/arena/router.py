@@ -4,6 +4,7 @@ import time
 from typing import Any
 
 from arena import ARENA_VERSION
+from arena.link_preview import get_link_preview
 from arena.presence import PresenceHeartbeatPayload, update_presence
 from arena.rankings_service import get_rankings
 from arena.settings_service import (
@@ -21,7 +22,7 @@ from arena.status_service import (
     list_open_netplay_rooms,
 )
 from fastapi import APIRouter, File, HTTPException, Path, Request, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 
 from decorators.auth import protected_route
 from handler.auth.constants import Scope
@@ -105,6 +106,14 @@ async def arena_upload_logo(
 def arena_delete_logo(request: Request) -> ArenaConfigResponse:
     """Remove the custom instance logo (admin only)."""
     return delete_arena_logo()
+
+
+@router.get("/meta", response_class=HTMLResponse)
+def arena_link_preview(request: Request) -> HTMLResponse:
+    """Return the link-preview meta tags that nginx includes into index.html."""
+    return HTMLResponse(
+        get_link_preview(request), headers={"Cache-Control": "no-cache"}
+    )
 
 
 @router.get("/logo")

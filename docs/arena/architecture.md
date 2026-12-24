@@ -48,6 +48,7 @@ flowchart LR
 | `streaming_health.py` | Probes streaming brokers and hides the ones offline                                                  |
 | `netplay_auth.py`     | Client Token (`rmm_...`) authentication on the Netplay socket                                        |
 | `i18n.py`             | Password reset email in English or Portuguese, with the instance title                               |
+| `link_preview.py`     | Link-preview meta tags (`og:*`) from the instance's title, subtitle and logo, included by nginx      |
 
 ## Endpoints
 
@@ -64,6 +65,7 @@ All under `/api/arena`.
 | `GET /status`, `GET /rankings` | anyone while the Lobby is public; otherwise signed-in users, not the kiosk guest                           | Lobby and rankings; visitors get no recently added ROMs when `public_recent_games_enabled` is off |
 | `GET /avatars/{user_id}`       | like `GET /status`; a visitor only gets the avatars of people the Lobby lists right now, a player gets any | Avatars in the Lobby (upstream's `/api/users/{id}/avatar` needs a session)                        |
 | `GET /netplay/rooms`           | signed-in user, not the kiosk guest                                                                        | Open rooms for ROMs the user can see; empty without the emulation permission                      |
+| `GET /meta`                    | anyone (nginx includes it into `index.html`)                                                               | Link-preview meta tags; empty when the settings can't be read                                     |
 
 Arena also adds `GET /api/netplay/ice-servers` to upstream's Netplay router (`roms.read`).
 
@@ -147,6 +149,8 @@ preserve.
 | `AppNav.test.ts`, `BottomNav.test.ts`, `AuthLayout.test.ts`, `usePageTitle/index.test.ts`, `plugins/router.test.ts`, `e2e/support/pages.ts`                                                                      | Mock the route, stub the login status strip, expect the Arena tabs and instance title, merge the Arena messages, list the Arena routes                                               |
 | `backend/tests/handler/auth/test_password_reset_link.py`                                                                                                                                                         | Expects the Arena email subject                                                                                                                                                      |
 | `backend/endpoints/feeds.py`                                                                                                                                                                                     | The Webrcade feed thumbnail and background are Arena's isotipo and `gallery.png`                                                                                                     |
+| `frontend/index.html`                                                                                                                                                                                            | An SSI include of `/_arena/meta` in `<head>`, for the link-preview tags                                                                                                              |
+| `docker/nginx/templates/default.conf.template`                                                                                                                                                                   | `location = /index.html` with SSI (and without `gzip_static`), and the internal `/_arena/meta` that calls `GET /api/arena/meta` with 2 s timeouts                                    |
 | `frontend/assets/isotipo.*`, `logotipo.*`, `logos/romm_logo_xbox_one_circle*`, `frontend/public/` icons, `.github/resources/isotipo.*`, `logotipo.*`, `.github/resources/screenshots/gallery.png`, `preview.gif` | Replaced by the RomM Arena logo, same names, so upstream code needs no change. On a merge conflict keep Arena's; see [development.md](development.md#logo)                           |
 | `README.md`, `.gitignore`, `examples/`, `.github/workflows/docker-arena.yml`                                                                                                                                     | Fork documentation, deployment and image                                                                                                                                             |
 

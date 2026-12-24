@@ -13,6 +13,10 @@ it up to date are in [GEMINI.md](../../GEMINI.md#release-notes-automatic).
 
 ## Unreleased
 
+- **Link previews:** a link to the instance shared in a chat app or social network shows its title,
+  subtitle and logo. nginx includes `og:` tags into `index.html` through SSI, from the new
+  `GET /api/arena/meta`; a slow or failing backend gives a page without them, never a stuck one.
+
 ## 0.3.0-dev
 
 2026-12-24. Browser Netplay players counted in the Lobby and rankings, avatars for visitors, Netplay rooms cleared after a restart, and a login that fits on phones.

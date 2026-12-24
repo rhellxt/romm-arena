@@ -31,14 +31,21 @@ Stored in the database and changed by an admin in `/settings/arena`:
 
 | Setting                                  | Default             | Effect                                                                   |
 | ---------------------------------------- | ------------------- | ------------------------------------------------------------------------ |
-| Instance title and subtitle              | `RomM Arena`, empty | Navigation bar, login screen, page title, reset email                    |
+| Instance title and subtitle              | `RomM Arena`, empty | Navigation bar, login screen, page title, reset email, link previews     |
 | Theme                                    | `neon`              | `neon` (Neon Glass) or `default` (RomM's look)                           |
-| Logo                                     | none                | Navigation bar, login screen and favicon                                 |
+| Logo                                     | none                | Navigation bar, login screen, favicon and link previews                  |
 | Public Lobby                             | on                  | When off, `/lobby` and the login strip need a signed-in user             |
 | Recently added games in the public Lobby | on                  | When off, visitors don't see the newest games; signed-in users always do |
 | Guide                                    | on                  | Shows `/guide`                                                           |
 | Guide streaming sections                 | on, on-demand off   | Shown only when streaming is set up in `config.yml`                      |
 | Guide custom texts                       | empty               | Intro and streaming note                                                 |
+
+### Link previews
+
+Chat apps and social networks don't run JavaScript, so nginx puts the instance's title, subtitle
+and logo into the page as `og:` tags. The logo's address is built from `ROMM_BASE_URL`; set it to
+the public address (with the port, if it isn't 443) or the preview shows no image. Some apps don't
+show SVG previews: use a PNG, JPEG or WebP logo for them.
 
 ## Netplay network
 
