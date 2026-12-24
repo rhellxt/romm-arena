@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// Renders the running RomM version. Pass `link` to render as an anchor to
-// the release/branch page.
-import { useVersionDisplay } from "@/composables/useVersionDisplay";
+// Renders the running RomM Arena version. Pass `link` to render as an anchor to
+// its release notes.
+import { useArenaVersionDisplay } from "@/arena/about";
 
 defineOptions({ inheritAttrs: false });
 
@@ -12,7 +12,8 @@ withDefaults(
   { link: false },
 );
 
-const { version, href: releaseHref } = useVersionDisplay();
+// Arena: the fork's own version, not upstream's.
+const { version, href: releaseHref } = useArenaVersionDisplay();
 </script>
 
 <template>

@@ -66,6 +66,15 @@ export function useArenaAboutLinks() {
   ]);
 }
 
+/** The Arena version and its release notes, for the version tag on the sign-in screens. */
+export function useArenaVersionDisplay() {
+  const { config } = storeToRefs(useArenaStore());
+  return {
+    version: computed(() => config.value.arena_version),
+    href: computed(() => ARENA_NOTES_PAGE_URL),
+  };
+}
+
 export type ArenaRelease = {
   tag_name: string;
   html_url: string;
