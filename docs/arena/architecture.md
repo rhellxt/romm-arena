@@ -35,33 +35,33 @@ flowchart LR
 
 ## Backend modules (`backend/arena/`)
 
-| File | Role |
-|---|---|
-| `__init__.py` | `ARENA_VERSION` |
-| `router.py` | Every `/api/arena/*` endpoint |
-| `db.py` | `arena_metadata`, the two tables, `ensure_arena_tables()` |
-| `settings_service.py` | Settings stored as key and value, logo upload, `ArenaConfigResponse` |
-| `presence.py` | Per-tab presence in Valkey (`arena:presence:<user>:<tab>`, 65 s TTL) |
-| `status_service.py` | Lobby payload, open Netplay rooms filtered by visibility |
-| `rankings_service.py` | Background collector of play minutes and Daily/Weekly/Monthly rankings |
-| `streaming_health.py` | Probes streaming brokers and hides the ones offline |
-| `netplay_auth.py` | Client Token (`rmm_...`) authentication on the Netplay socket |
-| `i18n.py` | Password reset email in English or Portuguese, with the instance title |
+| File                  | Role                                                                                                 |
+| --------------------- | ---------------------------------------------------------------------------------------------------- |
+| `__init__.py`         | `ARENA_VERSION`                                                                                      |
+| `router.py`           | Every `/api/arena/*` endpoint                                                                        |
+| `db.py`               | `arena_metadata`, the two tables, `ensure_arena_tables()`                                            |
+| `settings_service.py` | Settings stored as key and value, logo upload, `ArenaConfigResponse`                                 |
+| `presence.py`         | Per-tab presence in Valkey (`arena:presence:<user>:<tab>`, 65 s TTL)                                 |
+| `status_service.py`   | Lobby payload (KPIs, players online, recently added ROMs), open Netplay rooms filtered by visibility |
+| `rankings_service.py` | Background collector of play minutes and Daily/Weekly/Monthly rankings                               |
+| `streaming_health.py` | Probes streaming brokers and hides the ones offline                                                  |
+| `netplay_auth.py`     | Client Token (`rmm_...`) authentication on the Netplay socket                                        |
+| `i18n.py`             | Password reset email in English or Portuguese, with the instance title                               |
 
 ## Endpoints
 
 All under `/api/arena`.
 
-| Method and path | Who | Returns |
-|---|---|---|
-| `GET /health` | anyone | Arena and upstream versions |
-| `GET /config` | anyone | Branding, theme and feature flags |
-| `PATCH /settings` | `users.write` (admin) | Updates settings |
-| `POST /logo`, `DELETE /logo` | `users.write` (admin) | Uploads or removes the logo (max 2 MB; PNG, JPEG, WebP, SVG, ICO) |
-| `GET /logo` | anyone | The logo file |
-| `POST /presence` | signed-in user, not the kiosk guest | 204; records the tab's presence |
-| `GET /status`, `GET /rankings` | anyone while the Lobby is public; otherwise signed-in users, not the kiosk guest | Lobby and rankings |
-| `GET /netplay/rooms` | signed-in user, not the kiosk guest | Open rooms for ROMs the user can see; empty without the emulation permission |
+| Method and path                | Who                                                                              | Returns                                                                                           |
+| ------------------------------ | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `GET /health`                  | anyone                                                                           | Arena and upstream versions                                                                       |
+| `GET /config`                  | anyone                                                                           | Branding, theme and feature flags                                                                 |
+| `PATCH /settings`              | `users.write` (admin)                                                            | Updates settings                                                                                  |
+| `POST /logo`, `DELETE /logo`   | `users.write` (admin)                                                            | Uploads or removes the logo (max 2 MB; PNG, JPEG, WebP, SVG, ICO)                                 |
+| `GET /logo`                    | anyone                                                                           | The logo file                                                                                     |
+| `POST /presence`               | signed-in user, not the kiosk guest                                              | 204; records the tab's presence                                                                   |
+| `GET /status`, `GET /rankings` | anyone while the Lobby is public; otherwise signed-in users, not the kiosk guest | Lobby and rankings; visitors get no recently added ROMs when `public_recent_games_enabled` is off |
+| `GET /netplay/rooms`           | signed-in user, not the kiosk guest                                              | Open rooms for ROMs the user can see; empty without the emulation permission                      |
 
 Arena also adds `GET /api/netplay/ice-servers` to upstream's Netplay router (`roms.read`).
 
@@ -69,10 +69,10 @@ Arena also adds `GET /api/netplay/ice-servers` to upstream's Netplay router (`ro
 
 **Database.** Two tables in `arena_metadata`, outside upstream's ORM and Alembic:
 
-| Table | Key | Holds |
-|---|---|---|
-| `arena_settings` | `key` | One row per setting (`instance_title`, `theme`, `public_status_enabled`, `guide_*`, `logo_*`) |
-| `arena_play_minutes` | `bucket_date`, `username`, `rom_id` | Minutes played per day, user and ROM |
+| Table                | Key                                 | Holds                                                                                                                        |
+| -------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `arena_settings`     | `key`                               | One row per setting (`instance_title`, `theme`, `public_status_enabled`, `public_recent_games_enabled`, `guide_*`, `logo_*`) |
+| `arena_play_minutes` | `bucket_date`, `username`, `rom_id` | Minutes played per day, user and ROM                                                                                         |
 
 `ensure_arena_tables()` runs `create_all` at startup. It creates missing tables but never changes
 existing ones.
@@ -93,44 +93,48 @@ existing ones.
 
 ## Frontend (`frontend/src/arena/`)
 
-| Path | Role |
-|---|---|
-| `index.ts` | `initArena()`: theme, locales, config, presence tracker |
-| `store.ts` | Arena config store (`useArenaStore`) |
-| `presenceTracker.ts` | Heartbeat |
-| `netplayLobbyStore.ts` | Lobby and active Netplay session state |
-| `emulatorjsAudioFix.ts` | Keeps EmulatorJS volume and mute in sync while hosting Netplay |
-| `views/ArenaStatus.vue` | `/lobby` (alias `/status`) |
-| `views/ArenaGuide.vue` | `/guide` |
-| `views/ArenaSettings.vue` | `/settings/arena` |
-| `components/NetplayLobbyModal.vue`, `NetplayGuestPlayer.vue` | Netplay lobby and browser Guest ([netplay.md](netplay.md)) |
-| `components/LoginStatusWidget.vue` | Live strip on the login screen |
-| `components/ArenaThemeBg.vue`, `themes/neon.css` | Neon Glass theme |
-| `components/NetplayIcon.vue` | The Netplay icon used in the navigation |
-| `locales/` | `en_US` and `pt_BR`, merged under the `arena` key of upstream's i18n |
+| Path                                                         | Role                                                                                                                                                                                   |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.ts`                                                   | `initArena()`: theme, locales, config, presence tracker                                                                                                                                |
+| `store.ts`                                                   | Arena config store (`useArenaStore`)                                                                                                                                                   |
+| `presenceTracker.ts`                                         | Heartbeat                                                                                                                                                                              |
+| `about.ts`                                                   | Links of the About dialog (`ROMM_BASE_VERSION`: the upstream release merged in), and the Changelog read from `docs/arena/release-notes.md` on GitHub (one entry per level-two heading) |
+| `netplayLobbyStore.ts`                                       | Lobby and active Netplay session state                                                                                                                                                 |
+| `emulatorjsAudioFix.ts`                                      | Keeps EmulatorJS volume and mute in sync while hosting Netplay                                                                                                                         |
+| `views/ArenaStatus.vue`                                      | `/lobby` (alias `/status`). Open Netplay rooms are not listed here: the Netplay button opens them                                                                                      |
+| `views/ArenaGuide.vue`                                       | `/guide`                                                                                                                                                                               |
+| `views/ArenaSettings.vue`                                    | `/settings/arena`                                                                                                                                                                      |
+| `components/NetplayLobbyModal.vue`, `NetplayGuestPlayer.vue` | Netplay lobby and browser Guest ([netplay.md](netplay.md))                                                                                                                             |
+| `components/LoginStatusWidget.vue`                           | Live strip on the login screen; its unscoped `:has(.arena-lw)` rule starts the auth column at the top while the strip shows, and AuthLayout centres the card otherwise                 |
+| `components/ArenaThemeBg.vue`, `themes/neon.css`             | Neon Glass theme                                                                                                                                                                       |
+| `components/NetplayIcon.vue`                                 | The Netplay icon used in the navigation                                                                                                                                                |
+| `locales/`                                                   | One JSON per upstream locale (`en_GB` reuses `en_US`), loaded by `import.meta.glob` and merged under the `arena` key of upstream's i18n; `index.test.ts` checks keys and placeholders  |
 
 ## Hooks in upstream files
 
 Every upstream file Arena changes, and why. Keep this list exact: it is what an upstream merge has to
 preserve.
 
-| File | Change |
-|---|---|
-| `backend/main.py` | Includes `arena_router`; calls `ensure_arena_tables()`; starts and stops the rankings collector |
-| `backend/endpoints/sockets/netplay.py` | Falls back to `authenticate_netplay_bearer` on connect; keeps the token's scopes in the session |
-| `backend/endpoints/netplay.py` | `GET /api/netplay/ice-servers` |
-| `backend/endpoints/streaming.py` | `filter_online_targets` hides offline streaming nodes |
-| `backend/config/config_manager.py` | `NetplayICEServer.urls` accepts a list |
-| `backend/endpoints/auth.py`, `backend/handler/auth/base_handler.py` | Passes `Accept-Language` and uses `arena.i18n` for the reset email |
-| `frontend/src/main.ts` | Calls `initArena()` |
-| `frontend/src/RomM.vue` | Mounts the theme background, the Netplay lobby and the Guest player |
-| `frontend/src/plugins/router.ts`, `plugins/routeNames.ts`, `router/routes.ts` | `/lobby`, `/guide`, `/settings/arena` |
-| `frontend/src/components/AppShell/AppNav.vue`, `BottomNav.vue`, `UserMenu.vue` | Arena links and the Netplay button |
-| `frontend/src/components/Settings/SettingsSidebar.vue` | Arena settings entry |
-| `frontend/src/components/shared/AuthCard.vue`, `layouts/AuthLayout.vue`, `layouts/AppLayout.vue` | Branding and the login status strip |
-| `frontend/src/composables/usePageTitle/index.ts` | Instance title in the page title |
-| `frontend/src/components/Player/EmulatorJSPlayer.vue` | Audio fix during Netplay |
-| `backend/tests/handler/auth/test_password_reset_link.py` | Expects the Arena email subject |
-| `README.md`, `.gitignore`, `examples/`, `.github/workflows/docker-arena.yml` | Fork documentation, deployment and image |
+| File                                                                                                                                                                                                             | Change                                                                                                                                                                               |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `backend/main.py`                                                                                                                                                                                                | Includes `arena_router`; calls `ensure_arena_tables()`; starts and stops the rankings collector                                                                                      |
+| `backend/endpoints/sockets/netplay.py`                                                                                                                                                                           | Falls back to `authenticate_netplay_bearer` on connect; keeps the token's scopes in the session                                                                                      |
+| `backend/endpoints/netplay.py`                                                                                                                                                                                   | `GET /api/netplay/ice-servers`                                                                                                                                                       |
+| `backend/endpoints/streaming.py`                                                                                                                                                                                 | `filter_online_targets` hides offline streaming nodes                                                                                                                                |
+| `backend/config/config_manager.py`                                                                                                                                                                               | `NetplayICEServer.urls` accepts a list                                                                                                                                               |
+| `backend/endpoints/auth.py`, `backend/handler/auth/base_handler.py`                                                                                                                                              | Passes `Accept-Language` and uses `arena.i18n` for the reset email                                                                                                                   |
+| `frontend/src/main.ts`                                                                                                                                                                                           | Calls `initArena()`                                                                                                                                                                  |
+| `frontend/src/RomM.vue`                                                                                                                                                                                          | Mounts the theme background, the Netplay lobby and the Guest player                                                                                                                  |
+| `frontend/src/plugins/router.ts`, `plugins/routeNames.ts`, `router/routes.ts`                                                                                                                                    | `/lobby`, `/guide`, `/settings/arena`                                                                                                                                                |
+| `frontend/src/components/AppShell/AppNav.vue`, `BottomNav.vue`, `UserMenu.vue`                                                                                                                                   | Arena links and the Netplay button                                                                                                                                                   |
+| `frontend/src/components/Settings/SettingsSidebar.vue`                                                                                                                                                           | Arena settings entry                                                                                                                                                                 |
+| `frontend/src/components/shared/AuthCard.vue`, `layouts/AuthLayout.vue`, `layouts/AppLayout.vue`                                                                                                                 | Branding and the login status strip (AuthLayout mounts the strip in an `r-auth__column` and keeps upstream's centred `place-items`)                                                  |
+| `frontend/src/composables/usePageTitle/index.ts`                                                                                                                                                                 | Instance title in the page title                                                                                                                                                     |
+| `frontend/src/components/Dialogs/AboutDialog.vue`, `ChangelogDialog.vue`, `AboutDialog.test.ts`                                                                                                                  | Take their links and releases from `arena/about.ts`: About describes RomM Arena and credits RomM; the Changelog shows Arena's release notes. The test resizes the Arena version tile |
+| `frontend/src/components/Player/EmulatorJSPlayer.vue`                                                                                                                                                            | Audio fix during Netplay                                                                                                                                                             |
+| `backend/tests/handler/auth/test_password_reset_link.py`                                                                                                                                                         | Expects the Arena email subject                                                                                                                                                      |
+| `backend/endpoints/feeds.py`                                                                                                                                                                                     | The Webrcade feed thumbnail and background are Arena's isotipo and `gallery.png`                                                                                                     |
+| `frontend/assets/isotipo.*`, `logotipo.*`, `logos/romm_logo_xbox_one_circle*`, `frontend/public/` icons, `.github/resources/isotipo.*`, `logotipo.*`, `.github/resources/screenshots/gallery.png`, `preview.gif` | Replaced by the RomM Arena logo, same names, so upstream code needs no change. On a merge conflict keep Arena's; see [development.md](development.md#logo)                           |
+| `README.md`, `.gitignore`, `examples/`, `.github/workflows/docker-arena.yml`                                                                                                                                     | Fork documentation, deployment and image                                                                                                                                             |
 
 To see the current list: `git diff <upstream tag> HEAD --stat -- . ':!backend/arena' ':!frontend/src/arena' ':!docs/arena'`.

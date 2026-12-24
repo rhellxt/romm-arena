@@ -85,9 +85,11 @@ Netplay entry points: `frontend/src/arena/components/NetplayGuestPlayer.vue` (br
 5. **One version, three places.** `ARENA_VERSION` in `backend/arena/__init__.py` and
    `frontend/src/arena/index.ts`, and the default in `frontend/src/arena/store.ts`, always change
    together.
-6. **Arena text is bilingual.** Interface strings go in both `frontend/src/arena/locales/en_US.json`
-   and `pt_BR.json` in the same change; emails are in `backend/arena/i18n.py`. Upstream locale
-   files are not edited for Arena strings.
+6. **Arena text covers every upstream language.** `frontend/src/arena/locales/` has one JSON per
+   upstream locale (`en_GB` reuses `en_US`); a new interface string goes in all of them in the same
+   change, and `src/arena/locales/index.test.ts` fails on a missing key or placeholder. Emails are
+   in `backend/arena/i18n.py` (English and Portuguese). Upstream locale files are not edited for
+   Arena strings.
 7. **Private notes stay private.** `context.md` (ignored by git) holds local network details.
    Never copy addresses, hostnames, tokens or passwords from it, or from anywhere, into commits,
    docs or logs.
@@ -150,7 +152,9 @@ something fixed after checking it; until then, write what is still missing.
 
 ### Bringing in upstream
 
-Merge `upstream/master` (or a release tag) into a branch, never rebase `main`. Resolve conflicts
+Merge `upstream/master` (or a release tag) into a branch, never rebase `main`. Then set
+`ROMM_BASE_VERSION` in `frontend/src/arena/about.ts` (the About dialog's "Based on" tile and its
+link) and the base tag at the top of this file to the merged release. Resolve conflicts
 keeping both sides' intent; the hooks list in
 [architecture.md](docs/arena/architecture.md#hooks-in-upstream-files) says what Arena changed in each
 upstream file. Afterwards, run the Arena tests and the tests of every upstream file with a conflict,

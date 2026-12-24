@@ -56,12 +56,32 @@ Lint and format both stacks with `trunk fmt && trunk check`.
 
 ## Translations
 
-- Arena's interface strings: `frontend/src/arena/locales/en_US.json` and `pt_BR.json`, used as
-  `t("arena.<key>")`. Add every key to both files in the same change. `en_GB` reuses `en_US`; other
-  languages fall back to English.
+- Arena's interface strings: `frontend/src/arena/locales/<locale>.json`, one file per upstream
+  locale in `frontend/src/locales/`, used as `t("arena.<key>")`. `en_US` is the source; `en_GB`
+  reuses it, and a locale without a file falls back to English. Add every key to all the files in
+  the same change. `src/arena/locales/index.test.ts` checks that each file has the `en_US` keys,
+  the same `{placeholders}` and the same number of plural forms, and that every upstream locale has
+  a file. Strings are merged with `mergeArenaLocale` only after upstream's `loadLocale` has
+  loaded the language, since that call replaces the language's whole bundle. Product names (RomP, Netplay, EmulatorJS, WebStation, RetroAchievements) stay untranslated.
+- Plurals use two forms (`one | other`). Where a language needs more, phrase the other form so it
+  reads right for any number, as upstream does (`Игроков: {n}`).
 - The password reset email: `backend/arena/i18n.py` (Portuguese when `Accept-Language` starts with
   `pt`).
 - Upstream's strings stay in `frontend/src/locales/` and follow the `frontend-i18n` skill.
+
+## Logo
+
+The source is `.github/resources/romm-arena-logo.webp` (2048 px, transparent). Every logo file
+RomM ships is generated from it with ImageMagick, under its upstream name:
+
+- The circle (crop `1240x1240+404+270`): `frontend/assets/isotipo.png` and `.svg`, the used
+  `frontend/assets/logos/romm_logo_xbox_one_circle*` files (the splash one in grayscale), the
+  favicons and app icons in `frontend/public/`, and `.github/resources/isotipo.*`.
+- The wordmark "RomM Arena / Netplay" (crop `1259x285+397+1578`), which replaces RomM's name:
+  `frontend/assets/logotipo.*` and `.github/resources/logotipo.*`.
+
+The `.svg` files wrap a WebP (`<image href="data:image/webp;base64,...">`), so the paths the upstream
+code uses stay valid. An instance can still upload its own logo in `/settings/arena`.
 
 ## Version
 

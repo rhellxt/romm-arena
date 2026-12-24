@@ -9,10 +9,10 @@ page covers what Arena adds.
 `ghcr.io/rhellxt/romm-arena`, built by `.github/workflows/docker-arena.yml` from `docker/Dockerfile`
 for `linux/amd64`.
 
-| Tag | When it is built |
-|---|---|
+| Tag              | When it is built     |
+| ---------------- | -------------------- |
 | `latest`, `main` | Every push to `main` |
-| `X.Y.Z`, `X.Y` | A `vX.Y.Z` tag |
+| `X.Y.Z`, `X.Y`   | A `vX.Y.Z` tag       |
 
 ## Docker Compose
 
@@ -29,15 +29,16 @@ The volumes are upstream's (`/romm/resources`, `/romm/library`, `/romm/assets`, 
 
 Stored in the database and changed by an admin in `/settings/arena`:
 
-| Setting | Default | Effect |
-|---|---|---|
-| Instance title and subtitle | `RomM Arena`, empty | Navigation bar, login screen, page title, reset email |
-| Theme | `neon` | `neon` (Neon Glass) or `default` (RomM's look) |
-| Logo | none | Navigation bar, login screen and favicon |
-| Public Lobby | on | When off, `/lobby` and the login strip need a signed-in user |
-| Guide | on | Shows `/guide` |
-| Guide streaming sections | on, on-demand off | Shown only when streaming is set up in `config.yml` |
-| Guide custom texts | empty | Intro and streaming note |
+| Setting                                  | Default             | Effect                                                                   |
+| ---------------------------------------- | ------------------- | ------------------------------------------------------------------------ |
+| Instance title and subtitle              | `RomM Arena`, empty | Navigation bar, login screen, page title, reset email                    |
+| Theme                                    | `neon`              | `neon` (Neon Glass) or `default` (RomM's look)                           |
+| Logo                                     | none                | Navigation bar, login screen and favicon                                 |
+| Public Lobby                             | on                  | When off, `/lobby` and the login strip need a signed-in user             |
+| Recently added games in the public Lobby | on                  | When off, visitors don't see the newest games; signed-in users always do |
+| Guide                                    | on                  | Shows `/guide`                                                           |
+| Guide streaming sections                 | on, on-demand off   | Shown only when streaming is set up in `config.yml`                      |
+| Guide custom texts                       | empty               | Intro and streaming note                                                 |
 
 ## Netplay network
 

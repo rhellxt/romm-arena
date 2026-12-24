@@ -9,15 +9,15 @@ protocol from the Host's side.
 
 ## Pieces
 
-| Where | Role |
-|---|---|
-| `backend/endpoints/sockets/netplay.py` | Upstream signaling: rooms, `users-updated`, `webrtc-signal`, `data-message` |
-| `backend/arena/netplay_auth.py` | Accepts a Client Token on connect, from `Authorization: Bearer` or Socket.IO `auth.token` |
-| `backend/arena/status_service.py` | `list_open_netplay_rooms`: every room, filtered by visibility, with ROM and platform data |
-| `GET /api/arena/netplay/rooms` | The lobby's list |
-| `GET /api/netplay/ice-servers` | STUN/TURN servers for native clients |
-| `frontend/src/arena/components/NetplayLobbyModal.vue`, `netplayLobbyStore.ts` | Lobby opened from the navigation bar |
-| `frontend/src/arena/components/NetplayGuestPlayer.vue` | Browser Guest |
+| Where                                                                         | Role                                                                                      |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `backend/endpoints/sockets/netplay.py`                                        | Upstream signaling: rooms, `users-updated`, `webrtc-signal`, `data-message`               |
+| `backend/arena/netplay_auth.py`                                               | Accepts a Client Token on connect, from `Authorization: Bearer` or Socket.IO `auth.token` |
+| `backend/arena/status_service.py`                                             | `list_open_netplay_rooms`: every room, filtered by visibility, with ROM and platform data |
+| `GET /api/arena/netplay/rooms`                                                | The lobby's list                                                                          |
+| `GET /api/netplay/ice-servers`                                                | STUN/TURN servers for native clients                                                      |
+| `frontend/src/arena/components/NetplayLobbyModal.vue`, `netplayLobbyStore.ts` | Lobby opened from the navigation bar                                                      |
+| `frontend/src/arena/components/NetplayGuestPlayer.vue`                        | Browser Guest                                                                             |
 
 ## Authentication
 
@@ -68,14 +68,15 @@ sequenceDiagram
 - Video H.264 and game audio Opus come from the Host. The Guest's volume starts at 20%.
 - **`inputs`** DataChannel, JSON:
 
-| Message | Direction | Use |
-|---|---|---|
-| `{"player":1,"index":8,"value":1}` | Guest to Host | Button or analog stick |
+| Message                                | Direction     | Use                                    |
+| -------------------------------------- | ------------- | -------------------------------------- |
+| `{"player":1,"index":8,"value":1}`     | Guest to Host | Button or analog stick                 |
 | `{"type":"host-info","encoder":"..."}` | Host to Guest | Encoder in use, shown in the stats HUD |
-| `{"type":"voice-speaking",...}` | Host to Guest | Who is speaking |
-| `{"type":"host-left"}` | Host to Guest | The Host ended the room |
+| `{"type":"voice-speaking",...}`        | Host to Guest | Who is speaking                        |
+| `{"type":"host-left"}`                 | Host to Guest | The Host ended the room                |
 
-  The indices are those of RomP's table (0 to 15 libretro buttons, 16 to 23 analog directions).
+The indices are those of RomP's table (0 to 15 libretro buttons, 16 to 23 analog directions).
+
 - **Voice**: the browser uses a second audio transceiver (`romp-voice`), set to `sendrecv` before the
   answer, and swaps the microphone track in and out. Microphone selector, gain and noise gate are
   local.
@@ -91,15 +92,15 @@ sequenceDiagram
 
 ## Failures
 
-| Failure | What happens |
-|---|---|
-| Wrong room password | The `join-room` ack carries an error; the Guest shows it |
-| No offer from the Host | Asks to renegotiate after 2.5 s |
-| Short network drop (`disconnected`) | Nothing; WebRTC recovers or turns `failed` |
+| Failure                                     | What happens                                                                                                           |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Wrong room password                         | The `join-room` ack carries an error; the Guest shows it                                                               |
+| No offer from the Host                      | Asks to renegotiate after 2.5 s                                                                                        |
+| Short network drop (`disconnected`)         | Nothing; WebRTC recovers or turns `failed`                                                                             |
 | WebRTC `failed` or `closed`, or `host-left` | End screen "Host ended the stream"; the Guest closes its socket and peer at once, so it doesn't become the room's Host |
-| Socket to RomM closes | "Disconnected" overlay; no automatic reconnection |
-| No microphone, or no permission | Message in the voice panel; the rest goes on |
-| `GET /api/config` fails | Google's public STUN |
+| Socket to RomM closes                       | "Disconnected" overlay; no automatic reconnection                                                                      |
+| No microphone, or no permission             | Message in the voice panel; the rest goes on                                                                           |
+| `GET /api/config` fails                     | Google's public STUN                                                                                                   |
 
 ## Keeping RomP compatible
 
