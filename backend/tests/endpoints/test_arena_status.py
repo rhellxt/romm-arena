@@ -82,6 +82,33 @@ def test_recent_games_hide_only_from_visitors(
     assert body["recent_roms"] == (recent if enabled or signed_in else [])
 
 
+@pytest.mark.parametrize("count", [7, 14, 21, 28])
+def test_recent_games_follow_the_chosen_count(client, online, mocker, count):
+    recent = [
+        {"id": i, "name": f"Game {i}", "platform_slug": "snes"} for i in range(28)
+    ]
+    mocker.patch(
+        "arena.status_service._cached_kpis_and_recent",
+        return_value={"kpis": {}, "recent_roms": recent},
+    )
+    update_arena_settings(ArenaSettingsUpdate(recent_games_count=count))
+
+    body = client.get(STATUS_URL).json()
+    update_arena_settings(ArenaSettingsUpdate(recent_games_count=28))
+
+    assert body["recent_roms"] == recent[:count]
+
+
+@pytest.mark.parametrize("count", [0, 8, 30])
+def test_only_the_listed_recent_games_counts_are_accepted(client, admin_user, count):
+    resp = client.patch(
+        "/api/arena/settings",
+        headers=user_headers(admin_user),
+        json={"recent_games_count": count},
+    )
+    assert resp.status_code == 400
+
+
 @pytest.fixture
 def avatar_user(admin_user, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(fs_asset_handler, "base_path", tmp_path.resolve())

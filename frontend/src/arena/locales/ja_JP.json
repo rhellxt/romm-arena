@@ -45,6 +45,8 @@
     "publicStatusHint": "ログインしていない訪問者もロビーを閲覧でき、ログイン画面にリアルタイムの状況が表示されます。",
     "publicRecentGamesLabel": "最近追加されたゲームを表示",
     "publicRecentGamesHint": "ライブラリに最近追加されたゲームをロビーの下部に表示します。",
+    "recentGamesCountLabel": "最近のゲームの数",
+    "recentGamesCountHint": "ロビーに表示する最新ゲームの数。",
     "guideSection": "プレイヤーガイド",
     "guideEnabledLabel": "プレイヤーガイドのページを有効にする",
     "guideEnabledHint": "ナビゲーションバーに「ガイドと FAQ」ページを表示します。オフにするとガイドを完全に非表示にします。",

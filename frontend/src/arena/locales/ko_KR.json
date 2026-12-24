@@ -45,6 +45,8 @@
     "publicStatusHint": "방문자가 로그인하지 않고도 로비를 볼 수 있고, 로그인 화면에 실시간 상태가 표시됩니다.",
     "publicRecentGamesLabel": "최근 추가된 게임 표시",
     "publicRecentGamesHint": "라이브러리에 최근 추가된 게임을 로비 아래쪽에 표시합니다.",
+    "recentGamesCountLabel": "최근 게임 수",
+    "recentGamesCountHint": "로비에 표시할 최신 게임 수입니다.",
     "guideSection": "플레이어 가이드",
     "guideEnabledLabel": "플레이어 가이드 페이지 사용",
     "guideEnabledHint": "내비게이션 바에 가이드 및 FAQ 페이지를 표시합니다. 끄면 가이드가 완전히 숨겨집니다.",

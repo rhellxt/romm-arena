@@ -45,6 +45,8 @@
     "publicStatusHint": "Låter besökare se Lobbyn utan att logga in och visar livestatus på inloggningsskärmen.",
     "publicRecentGamesLabel": "Visa nyligen tillagda spel",
     "publicRecentGamesHint": "Visar de senaste spelen i biblioteket längst ner i Lobbyn.",
+    "recentGamesCountLabel": "Antal nya spel",
+    "recentGamesCountHint": "Hur många av de nyaste spelen lobbyn visar.",
     "guideSection": "Spelarguide",
     "guideEnabledLabel": "Aktivera sidan med spelarguiden",
     "guideEnabledHint": "Visar sidan Guide och FAQ i navigeringsfältet. Stäng av för att dölja guiden helt.",

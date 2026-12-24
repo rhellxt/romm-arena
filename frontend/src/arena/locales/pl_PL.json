@@ -45,6 +45,8 @@
     "publicStatusHint": "Pozwala odwiedzającym oglądać Lobby bez logowania i pokazuje status na żywo na ekranie logowania.",
     "publicRecentGamesLabel": "Pokaż ostatnio dodane gry",
     "publicRecentGamesHint": "Wyświetla najnowsze gry z biblioteki na dole Lobby.",
+    "recentGamesCountLabel": "Liczba ostatnich gier",
+    "recentGamesCountHint": "Ile najnowszych gier pokazuje Lobby.",
     "guideSection": "Poradnik dla graczy",
     "guideEnabledLabel": "Włącz stronę poradnika dla graczy",
     "guideEnabledHint": "Pokazuje stronę Poradnik i FAQ na pasku nawigacji. Wyłącz, aby całkowicie ukryć poradnik.",

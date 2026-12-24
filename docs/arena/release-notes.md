@@ -14,6 +14,10 @@ it up to date are in [GEMINI.md](../../GEMINI.md#release-notes-automatic).
 
 ## Unreleased
 
+- **Lobby, recently added games:** admins choose how many of the newest games the Lobby lists (7,
+  14, 21 or 28) in a box beside the recent games switch in the Arena settings. The default goes from
+  8 to 28.
+
 ## 0.4.0
 
 2026-12-24. The first release with a fixed tag and image (`ghcr.io/rhellxt/romm-arena:0.4.0`), with link previews that follow the instance's branding.

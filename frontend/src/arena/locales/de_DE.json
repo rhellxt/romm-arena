@@ -45,6 +45,8 @@
     "publicStatusHint": "Besucher können die Lobby ohne Anmeldung sehen, und der Live-Status wird auf dem Anmeldebildschirm angezeigt.",
     "publicRecentGamesLabel": "Kürzlich hinzugefügte Spiele zeigen",
     "publicRecentGamesHint": "Listet die neuesten Spiele der Bibliothek unten in der Lobby auf.",
+    "recentGamesCountLabel": "Anzahl neuer Spiele",
+    "recentGamesCountHint": "Wie viele der neuesten Spiele die Lobby anzeigt.",
     "guideSection": "Spieleranleitung",
     "guideEnabledLabel": "Seite mit der Spieleranleitung aktivieren",
     "guideEnabledHint": "Zeigt die Seite Anleitung & FAQ in der Navigationsleiste. Ausschalten, um die Anleitung vollständig auszublenden.",

@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, Final
 
 from arena.presence import list_presence_entries
-from arena.settings_service import get_arena_config
+from arena.settings_service import RECENT_GAMES_COUNTS, get_arena_config
 from sqlalchemy import desc, func, select
 
 from handler.activity_handler import activity_handler
@@ -81,7 +81,7 @@ def _query_kpis_and_recent() -> dict[str, Any]:
             )
             .join(Platform, Platform.id == Rom.platform_id)
             .order_by(desc(Rom.created_at), desc(Rom.id))
-            .limit(8)
+            .limit(max(RECENT_GAMES_COUNTS))
         ).all()
 
     recent_roms = [
@@ -457,7 +457,7 @@ async def get_status_payload(signed_in: bool = False) -> dict[str, Any]:
         "players_listening": list(listening_by_user.values()),
         "players_browsing": list(browsing_by_user.values()),
         "recent_roms": (
-            library_data["recent_roms"]
+            library_data["recent_roms"][: config.recent_games_count]
             if signed_in or config.public_recent_games_enabled
             else []
         ),

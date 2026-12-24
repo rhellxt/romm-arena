@@ -36,6 +36,7 @@ Stored in the database and changed by an admin in `/settings/arena`:
 | Logo                                     | none                | Navigation bar, login screen, favicon and link previews                  |
 | Public Lobby                             | on                  | When off, `/lobby` and the login strip need a signed-in user             |
 | Recently added games in the public Lobby | on                  | When off, visitors don't see the newest games; signed-in users always do |
+| Number of recent games                   | 28                  | How many of the newest games the Lobby lists: 7, 14, 21 or 28            |
 | Guide                                    | on                  | Shows `/guide`                                                           |
 | Guide streaming sections                 | on, on-demand off   | Shown only when streaming is set up in `config.yml`                      |
 | Guide custom texts                       | empty               | Intro and streaming note                                                 |

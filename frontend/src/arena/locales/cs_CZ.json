@@ -45,6 +45,8 @@
     "publicStatusHint": "Návštěvníci uvidí Lobby bez přihlášení a na přihlašovací obrazovce se zobrazí živý stav.",
     "publicRecentGamesLabel": "Zobrazit nedávno přidané hry",
     "publicRecentGamesHint": "Zobrazí nejnovější hry z knihovny na konci Lobby.",
+    "recentGamesCountLabel": "Počet nedávných her",
+    "recentGamesCountHint": "Kolik nejnovějších her Lobby zobrazí.",
     "guideSection": "Průvodce pro hráče",
     "guideEnabledLabel": "Zapnout stránku průvodce pro hráče",
     "guideEnabledHint": "Zobrazí stránku Průvodce a FAQ v navigační liště. Vypněte pro úplné skrytí průvodce.",

@@ -19,6 +19,8 @@ MAX_LOGO_BYTES: Final[int] = 2 * 1024 * 1024
 MAX_TITLE_LENGTH: Final[int] = 80
 MAX_SUBTITLE_LENGTH: Final[int] = 160
 MAX_GUIDE_TEXT_LENGTH: Final[int] = 2000
+RECENT_GAMES_COUNTS: Final[tuple[int, ...]] = (7, 14, 21, 28)
+DEFAULT_RECENT_GAMES_COUNT: Final[int] = 28
 
 ALLOWED_LOGO_TYPES: Final[dict[str, str]] = {
     "image/png": ".png",
@@ -35,6 +37,7 @@ DEFAULT_SETTINGS: Final[dict[str, str]] = {
     "theme": "neon",
     "public_status_enabled": "true",
     "public_recent_games_enabled": "true",
+    "recent_games_count": str(DEFAULT_RECENT_GAMES_COUNT),
     "guide_enabled": "true",
     "guide_streaming_enabled": "true",
     "guide_streaming_ondemand_enabled": "false",
@@ -52,6 +55,7 @@ class ArenaConfigResponse(BaseModel):
     available_themes: list[str]
     public_status_enabled: bool
     public_recent_games_enabled: bool
+    recent_games_count: int
     guide_enabled: bool
     guide_streaming_enabled: bool
     guide_streaming_ondemand_enabled: bool
@@ -69,6 +73,7 @@ class ArenaSettingsUpdate(BaseModel):
     theme: str | None = None
     public_status_enabled: bool | None = None
     public_recent_games_enabled: bool | None = None
+    recent_games_count: int | None = None
     guide_enabled: bool | None = None
     guide_streaming_enabled: bool | None = None
     guide_streaming_ondemand_enabled: bool | None = None
@@ -127,6 +132,14 @@ def _upsert_settings(updates: dict[str, str]) -> None:
         session.commit()
 
 
+def _recent_games_count(raw: dict[str, str]) -> int:
+    try:
+        count = int(raw.get("recent_games_count", ""))
+    except ValueError:
+        return DEFAULT_RECENT_GAMES_COUNT
+    return count if count in RECENT_GAMES_COUNTS else DEFAULT_RECENT_GAMES_COUNT
+
+
 def _build_config_response(raw: dict[str, str]) -> ArenaConfigResponse:
     theme = raw.get("theme", "neon")
     if theme not in AVAILABLE_THEMES:
@@ -155,6 +168,7 @@ def _build_config_response(raw: dict[str, str]) -> ArenaConfigResponse:
             "public_recent_games_enabled", "true"
         ).lower()
         == "true",
+        recent_games_count=_recent_games_count(raw),
         guide_enabled=raw.get("guide_enabled", "true").lower() == "true",
         guide_streaming_enabled=raw.get("guide_streaming_enabled", "true").lower()
         == "true",
@@ -209,6 +223,14 @@ def update_arena_settings(payload: ArenaSettingsUpdate) -> ArenaConfigResponse:
         updates["public_recent_games_enabled"] = (
             "true" if payload.public_recent_games_enabled else "false"
         )
+
+    if payload.recent_games_count is not None:
+        if payload.recent_games_count not in RECENT_GAMES_COUNTS:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Recent games count must be 7, 14, 21 or 28.",
+            )
+        updates["recent_games_count"] = str(payload.recent_games_count)
 
     if payload.guide_enabled is not None:
         updates["guide_enabled"] = "true" if payload.guide_enabled else "false"

@@ -9,6 +9,7 @@ export interface ArenaConfig {
   available_themes: string[];
   public_status_enabled: boolean;
   public_recent_games_enabled: boolean;
+  recent_games_count: number;
   guide_enabled: boolean;
   guide_streaming_enabled: boolean;
   guide_streaming_ondemand_enabled: boolean;
@@ -26,6 +27,7 @@ export interface ArenaSettingsPayload {
   theme?: string;
   public_status_enabled?: boolean;
   public_recent_games_enabled?: boolean;
+  recent_games_count?: number;
   guide_enabled?: boolean;
   guide_streaming_enabled?: boolean;
   guide_streaming_ondemand_enabled?: boolean;
@@ -40,6 +42,7 @@ const DEFAULT_CONFIG: ArenaConfig = {
   available_themes: ["neon", "default"],
   public_status_enabled: true,
   public_recent_games_enabled: true,
+  recent_games_count: 28,
   guide_enabled: true,
   guide_streaming_enabled: true,
   guide_streaming_ondemand_enabled: false,

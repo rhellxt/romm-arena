@@ -45,6 +45,8 @@
     "publicStatusHint": "Permite vizitatorilor să vadă Lobby-ul fără autentificare și afișează starea în timp real pe ecranul de autentificare.",
     "publicRecentGamesLabel": "Afișează jocurile adăugate recent",
     "publicRecentGamesHint": "Afișează cele mai noi jocuri din bibliotecă în partea de jos a Lobby-ului.",
+    "recentGamesCountLabel": "Numărul de jocuri recente",
+    "recentGamesCountHint": "Câte dintre cele mai noi jocuri afișează Lobby-ul.",
     "guideSection": "Ghidul jucătorului",
     "guideEnabledLabel": "Activează pagina ghidului jucătorului",
     "guideEnabledHint": "Afișează pagina Ghid și întrebări frecvente în bara de navigare. Dezactiveaz-o pentru a ascunde complet ghidul.",

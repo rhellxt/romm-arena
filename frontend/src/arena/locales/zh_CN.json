@@ -45,6 +45,8 @@
     "publicStatusHint": "访客无需登录即可查看大厅，并在登录界面显示实时状态。",
     "publicRecentGamesLabel": "显示最近添加的游戏",
     "publicRecentGamesHint": "在大厅底部列出游戏库中最新添加的游戏。",
+    "recentGamesCountLabel": "最近游戏数量",
+    "recentGamesCountHint": "大厅显示的最新游戏数量。",
     "guideSection": "玩家指南",
     "guideEnabledLabel": "启用玩家指南页面",
     "guideEnabledHint": "在导航栏中显示“指南与常见问题”页面。关闭后将完全隐藏指南。",

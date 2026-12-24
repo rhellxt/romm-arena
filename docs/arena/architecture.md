@@ -73,10 +73,10 @@ Arena also adds `GET /api/netplay/ice-servers` to upstream's Netplay router (`ro
 
 **Database.** Two tables in `arena_metadata`, outside upstream's ORM and Alembic:
 
-| Table                | Key                                 | Holds                                                                                                                        |
-| -------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `arena_settings`     | `key`                               | One row per setting (`instance_title`, `theme`, `public_status_enabled`, `public_recent_games_enabled`, `guide_*`, `logo_*`) |
-| `arena_play_minutes` | `bucket_date`, `username`, `rom_id` | Minutes played per day, user and ROM                                                                                         |
+| Table                | Key                                 | Holds                                                                                                                                              |
+| -------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `arena_settings`     | `key`                               | One row per setting (`instance_title`, `theme`, `public_status_enabled`, `public_recent_games_enabled`, `recent_games_count`, `guide_*`, `logo_*`) |
+| `arena_play_minutes` | `bucket_date`, `username`, `rom_id` | Minutes played per day, user and ROM                                                                                                               |
 
 `ensure_arena_tables()` runs `create_all` at startup. It creates missing tables but never changes
 existing ones.

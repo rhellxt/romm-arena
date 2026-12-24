@@ -45,6 +45,8 @@
     "publicStatusHint": "Ziyaretçilerin giriş yapmadan Lobi'yi görmesine izin verir ve giriş ekranında canlı durumu gösterir.",
     "publicRecentGamesLabel": "Son eklenen oyunları göster",
     "publicRecentGamesHint": "Kütüphaneye en son eklenen oyunları Lobi'nin altında listeler.",
+    "recentGamesCountLabel": "Son oyun sayısı",
+    "recentGamesCountHint": "Lobide gösterilecek en yeni oyun sayısı.",
     "guideSection": "Oyuncu rehberi",
     "guideEnabledLabel": "Oyuncu rehberi sayfasını etkinleştir",
     "guideEnabledHint": "Gezinme çubuğunda Rehber ve SSS sayfasını gösterir. Rehberi tamamen gizlemek için kapat.",

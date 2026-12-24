@@ -45,6 +45,8 @@
     "publicStatusHint": "Allow visitors to view the Lobby page without signing in and display the live status widget on the login screen.",
     "publicRecentGamesLabel": "Show recently added games",
     "publicRecentGamesHint": "List the newest games added to the library at the bottom of the Lobby.",
+    "recentGamesCountLabel": "Number of recent games",
+    "recentGamesCountHint": "How many of the newest games the Lobby lists.",
     "guideSection": "Player Guide",
     "guideEnabledLabel": "Enable Player Guide page",
     "guideEnabledHint": "Show the Guide & FAQ page in the navigation bar. Turn off to hide the Guide completely.",

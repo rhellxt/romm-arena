@@ -45,6 +45,8 @@
     "publicStatusHint": "訪客不需登入即可查看大廳，並在登入畫面顯示即時狀態。",
     "publicRecentGamesLabel": "顯示最近新增的遊戲",
     "publicRecentGamesHint": "在大廳底部列出遊戲庫中最新新增的遊戲。",
+    "recentGamesCountLabel": "最近遊戲數量",
+    "recentGamesCountHint": "大廳顯示的最新遊戲數量。",
     "guideSection": "玩家指南",
     "guideEnabledLabel": "啟用玩家指南頁面",
     "guideEnabledHint": "在導覽列顯示「指南與常見問題」頁面。關閉後將完全隱藏指南。",

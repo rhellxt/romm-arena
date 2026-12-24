@@ -3,7 +3,7 @@ import { storeToRefs } from "pinia";
 import { ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useArenaStore } from "@/arena/store";
-import { RButton, RIcon, RSwitch } from "@/lib";
+import { RButton, RIcon, RSelect, RSwitch } from "@/lib";
 
 const { t } = useI18n();
 const arenaStore = useArenaStore();
@@ -14,6 +14,11 @@ const instanceSubtitle = ref(config.value.instance_subtitle);
 const selectedTheme = ref(config.value.theme);
 const publicStatusEnabled = ref(config.value.public_status_enabled);
 const publicRecentGamesEnabled = ref(config.value.public_recent_games_enabled);
+const recentGamesCount = ref(config.value.recent_games_count);
+const recentGamesCountItems = [7, 14, 21, 28].map((count) => ({
+  title: String(count),
+  value: count,
+}));
 const guideEnabled = ref(config.value.guide_enabled);
 const guideStreamingEnabled = ref(config.value.guide_streaming_enabled);
 const guideStreamingOnDemandEnabled = ref(
@@ -35,6 +40,7 @@ watch(
     selectedTheme.value = next.theme;
     publicStatusEnabled.value = next.public_status_enabled;
     publicRecentGamesEnabled.value = next.public_recent_games_enabled;
+    recentGamesCount.value = next.recent_games_count;
     guideEnabled.value = next.guide_enabled;
     guideStreamingEnabled.value = next.guide_streaming_enabled;
     guideStreamingOnDemandEnabled.value = next.guide_streaming_ondemand_enabled;
@@ -57,6 +63,7 @@ async function onSave(): Promise<void> {
       theme: selectedTheme.value,
       public_status_enabled: publicStatusEnabled.value,
       public_recent_games_enabled: publicRecentGamesEnabled.value,
+      recent_games_count: recentGamesCount.value,
       guide_enabled: guideEnabled.value,
       guide_streaming_enabled: guideStreamingEnabled.value,
       guide_streaming_ondemand_enabled: guideStreamingOnDemandEnabled.value,
@@ -270,6 +277,24 @@ async function onRemoveLogo(): Promise<void> {
           </p>
         </div>
         <RSwitch v-model="publicRecentGamesEnabled" />
+      </div>
+      <div class="arena-toggle-row">
+        <div>
+          <div class="arena-field__label">
+            {{ t("arena.settings.recentGamesCountLabel") }}
+          </div>
+          <p class="arena-field__hint">
+            {{ t("arena.settings.recentGamesCountHint") }}
+          </p>
+        </div>
+        <RSelect
+          v-model="recentGamesCount"
+          :items="recentGamesCountItems"
+          density="comfortable"
+          hide-details
+          class="arena-count-select"
+          :aria-label="t('arena.settings.recentGamesCountLabel')"
+        />
       </div>
     </section>
 
@@ -604,5 +629,10 @@ async function onRemoveLogo(): Promise<void> {
 .arena-settings__actions {
   display: flex;
   justify-content: flex-end;
+}
+
+.arena-count-select {
+  flex: 0 0 96px;
+  width: 96px;
 }
 </style>

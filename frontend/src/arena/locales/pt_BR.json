@@ -45,6 +45,8 @@
     "publicStatusHint": "Permite acessar a página do Lobby sem login e exibe o mini-widget ao vivo na tela de login.",
     "publicRecentGamesLabel": "Mostrar últimos jogos adicionados",
     "publicRecentGamesHint": "Lista os jogos mais recentes da biblioteca no fim do Lobby.",
+    "recentGamesCountLabel": "Quantidade de jogos recentes",
+    "recentGamesCountHint": "Quantos dos jogos mais novos o Lobby mostra.",
     "guideSection": "Guia do Jogador",
     "guideEnabledLabel": "Ativar página do Guia",
     "guideEnabledHint": "Exibe a página de Guia & FAQ na barra de navegação. Desative se não quiser usar o Guia nesta instância.",

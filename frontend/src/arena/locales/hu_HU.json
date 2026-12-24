@@ -45,6 +45,8 @@
     "publicStatusHint": "A látogatók bejelentkezés nélkül is láthatják a Lobbit, és a bejelentkezési képernyőn megjelenik az élő állapot.",
     "publicRecentGamesLabel": "Nemrég hozzáadott játékok megjelenítése",
     "publicRecentGamesHint": "A könyvtár legújabb játékait mutatja a Lobby alján.",
+    "recentGamesCountLabel": "Legújabb játékok száma",
+    "recentGamesCountHint": "Hány legújabb játékot mutasson a Lobby.",
     "guideSection": "Játékos útmutató",
     "guideEnabledLabel": "Játékos útmutató oldal bekapcsolása",
     "guideEnabledHint": "Megjeleníti az Útmutató és GYIK oldalt a navigációs sávban. Kapcsold ki az útmutató teljes elrejtéséhez.",
