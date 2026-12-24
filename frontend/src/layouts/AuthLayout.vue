@@ -48,12 +48,10 @@ onMounted(installInputModality);
      past the right edge (clipped by `overflow: hidden`). `minmax(0, 1fr)`
      never exceeds the container. */
   grid-template-columns: minmax(0, 1fr);
-  place-items: start center;
+  place-items: center;
   --r-auth-pad: var(--r-space-6);
-  padding: max(22px, var(--r-safe-t))
-    max(var(--r-auth-pad), var(--r-safe-r))
-    max(56px, var(--r-safe-b))
-    max(var(--r-auth-pad), var(--r-safe-l));
+  padding: max(22px, var(--r-safe-t)) max(var(--r-auth-pad), var(--r-safe-r))
+    max(56px, var(--r-safe-b)) max(var(--r-auth-pad), var(--r-safe-l));
   overflow: hidden;
 
   /* The auth background and the AuthCard/Setup glass are always dark

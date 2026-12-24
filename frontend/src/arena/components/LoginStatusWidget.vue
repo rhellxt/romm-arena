@@ -93,16 +93,14 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div
-    v-if="config.public_status_enabled && status"
-    class="arena-lw"
-  >
+  <div v-if="config.public_status_enabled && status" class="arena-lw">
     <div class="arena-lw__topbar">
       <div class="arena-lw__status">
         <span class="arena-lw__dot" />
         <strong>{{ t("arena.status.serverOnline") }}</strong>
         <span class="arena-lw__muted">
-          · {{ t("arena.status.uptime") }} {{ formatUptime(status.uptime_seconds) }}
+          · {{ t("arena.status.uptime") }}
+          {{ formatUptime(status.uptime_seconds) }}
         </span>
       </div>
       <router-link :to="{ name: ROUTES.ARENA_STATUS }" class="arena-lw__link">
@@ -374,5 +372,14 @@ onBeforeUnmount(() => {
 
 .arena-lw__music {
   color: #ff4fa3;
+}
+</style>
+
+<style>
+/* Unscoped: with the status strip shown the auth column starts at the top,
+   like the Balcão; without it AuthLayout keeps the card centred. The `html`
+   prefix outweighs AuthLayout's scoped rule, which loads later. */
+html .r-auth:has(.arena-lw) {
+  place-items: start center;
 }
 </style>
