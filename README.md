@@ -46,7 +46,7 @@ Everything else is RomM: scan your library, fetch metadata and play, as the [Rom
 <table>
   <tr>
     <td width="64%" align="center">
-      <img src=".github/resources/screenshots/arena-lobby.webp" alt="The Lobby with players online, server stats, activity rankings and recently added games">
+      <img src=".github/resources/screenshots/arena-lobby.webp" alt="The Lobby with a RomP Netplay host and a browser player in the same room, server stats, activity rankings and recently added games">
     </td>
     <td valign="top">
       <b>A live Lobby</b><br><br>
@@ -69,6 +69,15 @@ Everything else is RomM: scan your library, fetch metadata and play, as the [Rom
     <td valign="top">
       <b>Netplay in the browser</b><br><br>
       Open rooms from RomP Netplay and EmulatorJS in one list. Join one and play with the host's video and audio, your own controls, chat and voice, without downloading the ROM.
+    </td>
+  </tr>
+  <tr>
+    <td width="64%" align="center">
+      <img src=".github/resources/screenshots/arena-netplay-host-client.webp" alt="RomP Netplay hosting a game on the right and a browser playing it as a client on the left, with chat">
+    </td>
+    <td valign="top">
+      <b>RomP hosts, the browser plays</b><br><br>
+      RomP Netplay runs the game on the host's PC and streams it. A friend plays along from the browser with low latency, sending only their controls, and both sides share the chat.
     </td>
   </tr>
   <tr>
