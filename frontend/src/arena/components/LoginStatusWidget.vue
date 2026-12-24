@@ -373,6 +373,54 @@ onBeforeUnmount(() => {
 .arena-lw__music {
   color: #ff4fa3;
 }
+
+/* Phones: a compact strip, so the sign-in card stays close to the fold. */
+html[data-bp~="xs"] .arena-lw {
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+html[data-bp~="xs"] .arena-lw__topbar {
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 11.5px;
+}
+
+html[data-bp~="xs"] .arena-lw__kpis {
+  gap: 6px;
+}
+
+html[data-bp~="xs"] .arena-lw__card {
+  gap: 1px;
+  padding: 6px 10px;
+  border-radius: 10px;
+}
+
+html[data-bp~="xs"] .arena-lw__card-label {
+  font-size: 9px;
+}
+
+html[data-bp~="xs"] .arena-lw__card-val {
+  font-size: 16px;
+}
+
+/* The chips below already say who is playing. */
+html[data-bp~="xs"] .arena-lw__card-sub {
+  display: none;
+}
+
+html[data-bp~="xs"] .arena-lw__chips {
+  gap: 6px;
+}
+
+html[data-bp~="xs"] .arena-lw__chip {
+  padding: 3px 9px;
+  font-size: 11px;
+}
+
+html[data-bp~="xs"] .arena-lw__empty {
+  font-size: 11px;
+}
 </style>
 
 <style>
@@ -381,5 +429,35 @@ onBeforeUnmount(() => {
    prefix outweighs AuthLayout's scoped rule, which loads later. */
 html .r-auth:has(.arena-lw) {
   place-items: start center;
+}
+
+/* Phones: AuthLayout sizes its stage for the card alone, so the strip above
+   it pushed the column past the stage and under the language bar. Let the
+   page grow and scroll as a whole (the browser's pull-to-refresh only works
+   on the page scroll) and shrink the card to fit. */
+html[data-bp~="xs"] .r-auth:has(.arena-lw) {
+  height: auto;
+}
+
+html[data-bp~="xs"] .r-auth:has(.arena-lw) .r-auth__stage {
+  flex: 1 0 auto;
+  align-items: flex-start;
+}
+
+html[data-bp~="xs"] .r-auth:has(.arena-lw) .auth-card__inner {
+  padding: var(--r-space-4) var(--r-space-4) var(--r-space-3);
+  gap: var(--r-space-2);
+}
+
+html[data-bp~="xs"] .r-auth:has(.arena-lw) .auth-card__logo {
+  width: 56px !important;
+}
+
+html[data-bp~="xs"] .r-auth:has(.arena-lw) .auth-card__title {
+  font-size: 17px;
+}
+
+html[data-bp~="xs"] .r-auth:has(.arena-lw) .r-login__panel {
+  gap: var(--r-space-2);
 }
 </style>
