@@ -28,15 +28,16 @@ Logs can contain your server's address, usernames and game names: look through t
 
 ## Netplay
 
-| Symptom                                            | Likely cause                                                              | What to do                                                     |
-| -------------------------------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| The lobby shows no rooms although a game is hosted | The ROM is hidden from you, or you lack the emulation permission          | Check the user's permissions and the ROM's visibility          |
-| Timeout or "Disconnected" right after joining      | The proxy doesn't pass WebSocket on `/netplay/socket.io/`                 | Fix the proxy ([deployment.md](deployment.md#netplay-network)) |
-| Joins the room but no video                        | Restrictive NAT or CGNAT                                                  | Set up TURN ([deployment.md](deployment.md#turn-with-coturn))  |
-| "Host ended the stream"                            | The Host left, or WebRTC failed for good                                  | Join again once the Host reopens the room                      |
-| Guest almost silent                                | Guest volume starts at 20%                                                | Raise the volume in the player                                 |
-| No microphone offered                              | Page without HTTPS, or permission denied                                  | Serve over HTTPS; allow the microphone                         |
-| RomP can't open or join a room                     | Token revoked or without `roms.read`, or the ROM is hidden from that user | Pair RomP again; check permissions                             |
+| Symptom                                                                | Likely cause                                                              | What to do                                                                      |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| The lobby shows no rooms although a game is hosted                     | The ROM is hidden from you, or you lack the emulation permission          | Check the user's permissions and the ROM's visibility                           |
+| Timeout or "Disconnected" right after joining                          | The proxy doesn't pass WebSocket on `/netplay/socket.io/`                 | Fix the proxy ([deployment.md](deployment.md#netplay-network))                  |
+| Joins the room but no video                                            | Restrictive NAT or CGNAT                                                  | Set up TURN ([deployment.md](deployment.md#turn-with-coturn))                   |
+| "Host ended the stream"                                                | The Host left, or WebRTC failed for good                                  | Join again once the Host reopens the room                                       |
+| Rooms from before a RomM restart stay in the lobby and can't be played | Their sockets died with the restart                                       | Wait about 2 minutes: the Netplay reaper removes them. Then open the room again |
+| Guest almost silent                                                    | Guest volume starts at 20%                                                | Raise the volume in the player                                                  |
+| No microphone offered                                                  | Page without HTTPS, or permission denied                                  | Serve over HTTPS; allow the microphone                                          |
+| RomP can't open or join a room                                         | Token revoked or without `roms.read`, or the ROM is hidden from that user | Pair RomP again; check permissions                                              |
 
 ## Development
 
@@ -48,20 +49,19 @@ Logs can contain your server's address, usernames and game names: look through t
 
 ## Known problems
 
-Checked on 2026-12-23:
+Checked on 2026-12-24:
 
 - **A push to `main` runs no tests or lint.** Upstream's workflows listen to `master`; on `main`
   only the image build runs. Run the checks locally, or use a PR.
 - **No automatic reconnection.** When the browser Guest's socket to RomM closes, it shows
   "Disconnected" and has to join again.
-- **Arena code doesn't pass every upstream check yet.** `npm run typecheck` reports 11 errors in
-  `NetplayGuestPlayer.vue` (values that may be `null` or `undefined`), and Trunk reports colors
-  written as literals instead of tokens and layout media queries in the Arena views (110 in all: `ArenaGuide.vue` 49, `LoginStatusWidget.vue` 27, `ArenaStatus.vue` 22,
-  `ArenaSettings.vue` 12). The image still builds, since the Docker build doesn't run either check, but a
-  pull request will fail them.
-- **13 upstream frontend tests and 2 mypy errors fail on `main`.** `AppNav`, `BottomNav`,
-  `AuthLayout`, `router` and `usePageTitle` tests (8) don't know the Arena tabs, routes or store;
-  the 5 `RDateField` tests depend on the machine's time zone. mypy flags `rankings_service.py:106`
-  and `netplay_auth.py:78`. The app works; the tests need Arena-aware mocks.
+- **Arena code doesn't pass every upstream lint check yet.** `npm run typecheck`, mypy and the
+  frontend tests pass, but Trunk reports colors written as literals instead of tokens and layout
+  media queries in the Arena views (110 in all: `ArenaGuide.vue` 49, `LoginStatusWidget.vue` 27,
+  `ArenaStatus.vue` 22, `ArenaSettings.vue` 12), plus literals, raw `localStorage` and
+  accessibility warnings in `NetplayGuestPlayer.vue`. The image still builds, since the Docker
+  build doesn't run Trunk, but a pull request will fail it.
+- **5 upstream `RDateField` tests fail on a machine whose locale isn't English.** They expect
+  English month and weekday names. Run the suite with `LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8`.
 - **No Arena release yet.** The version is `0.2.0-dev` and no `v*` tag exists; the image is
   `latest`/`main`.

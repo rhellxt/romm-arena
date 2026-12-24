@@ -44,6 +44,7 @@ flowchart LR
 | `presence.py`         | Per-tab presence in Valkey (`arena:presence:<user>:<tab>`, 65 s TTL)                                 |
 | `status_service.py`   | Lobby payload (KPIs, players online, recently added ROMs), open Netplay rooms filtered by visibility |
 | `rankings_service.py` | Background collector of play minutes and Daily/Weekly/Monthly rankings                               |
+| `netplay_reaper.py`   | Background sweep that removes Netplay players whose socket is gone, such as after a restart          |
 | `streaming_health.py` | Probes streaming brokers and hides the ones offline                                                  |
 | `netplay_auth.py`     | Client Token (`rmm_...`) authentication on the Netplay socket                                        |
 | `i18n.py`             | Password reset email in English or Portuguese, with the instance title                               |
@@ -52,16 +53,17 @@ flowchart LR
 
 All under `/api/arena`.
 
-| Method and path                | Who                                                                              | Returns                                                                                           |
-| ------------------------------ | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `GET /health`                  | anyone                                                                           | Arena and upstream versions                                                                       |
-| `GET /config`                  | anyone                                                                           | Branding, theme and feature flags                                                                 |
-| `PATCH /settings`              | `users.write` (admin)                                                            | Updates settings                                                                                  |
-| `POST /logo`, `DELETE /logo`   | `users.write` (admin)                                                            | Uploads or removes the logo (max 2 MB; PNG, JPEG, WebP, SVG, ICO)                                 |
-| `GET /logo`                    | anyone                                                                           | The logo file                                                                                     |
-| `POST /presence`               | signed-in user, not the kiosk guest                                              | 204; records the tab's presence                                                                   |
-| `GET /status`, `GET /rankings` | anyone while the Lobby is public; otherwise signed-in users, not the kiosk guest | Lobby and rankings; visitors get no recently added ROMs when `public_recent_games_enabled` is off |
-| `GET /netplay/rooms`           | signed-in user, not the kiosk guest                                              | Open rooms for ROMs the user can see; empty without the emulation permission                      |
+| Method and path                | Who                                                                                                        | Returns                                                                                           |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `GET /health`                  | anyone                                                                                                     | Arena and upstream versions                                                                       |
+| `GET /config`                  | anyone                                                                                                     | Branding, theme and feature flags                                                                 |
+| `PATCH /settings`              | `users.write` (admin)                                                                                      | Updates settings                                                                                  |
+| `POST /logo`, `DELETE /logo`   | `users.write` (admin)                                                                                      | Uploads or removes the logo (max 2 MB; PNG, JPEG, WebP, SVG, ICO)                                 |
+| `GET /logo`                    | anyone                                                                                                     | The logo file                                                                                     |
+| `POST /presence`               | signed-in user, not the kiosk guest                                                                        | 204; records the tab's presence                                                                   |
+| `GET /status`, `GET /rankings` | anyone while the Lobby is public; otherwise signed-in users, not the kiosk guest                           | Lobby and rankings; visitors get no recently added ROMs when `public_recent_games_enabled` is off |
+| `GET /avatars/{user_id}`       | like `GET /status`; a visitor only gets the avatars of people the Lobby lists right now, a player gets any | Avatars in the Lobby (upstream's `/api/users/{id}/avatar` needs a session)                        |
+| `GET /netplay/rooms`           | signed-in user, not the kiosk guest                                                                        | Open rooms for ROMs the user can see; empty without the emulation permission                      |
 
 Arena also adds `GET /api/netplay/ice-servers` to upstream's Netplay router (`roms.read`).
 
@@ -78,7 +80,9 @@ Arena also adds `GET /api/netplay/ice-servers` to upstream's Netplay router (`ro
 existing ones.
 
 **Valkey.** Presence keys `arena:presence:*` and the collector lock `arena:rankings_collector_lock`
-(55 s), so only one backend process counts minutes when several run.
+(55 s), so only one backend process counts minutes when several run. The Netplay reaper uses
+`arena:netplay:alive:<sid>` (90 s), `arena:netplay:unseen:<sid>` and the lock
+`arena:netplay:reaper_lock` (25 s).
 
 **Files.** The logo is saved under `RESOURCES_BASE_PATH/arena/`.
 
@@ -87,8 +91,15 @@ existing ones.
 1. Each open tab posts a heartbeat every 25 s with its state: `browsing`, `listening` (the Jukebox is
    playing a soundtrack file) or `playing` (with the ROM). Voice chat audio is not counted as
    listening.
-2. A tab that stops sending disappears after 65 s.
-3. Every 60 s the collector adds one minute to `arena_play_minutes` for each user playing.
+   A tab in a Netplay room as browser Guest reports `playing` with the room's ROM, and sends a
+   heartbeat at once on joining or leaving. The server keeps `started_at` while the same ROM goes
+   on, so the Lobby shows "Web browser" and the time played; the Netplay badge shows the room.
+2. A tab that stops sending disappears after 65 s. A hidden tab that is only browsing stops
+   sending; one in a game keeps going. Each page load has its own tab id, and `pagehide` sends an
+   offline beacon that clears it.
+3. Every 60 s the collector adds one minute to `arena_play_minutes` for each user and ROM being
+   played, from upstream's game activity and from presence in `playing` (the browser Netplay Guest).
+   A user playing one ROM in both counts once; if presence can't be read, activity still counts.
 4. `GET /rankings` adds those minutes up per day, week and month (top 10, plus the caller's position).
 
 ## Frontend (`frontend/src/arena/`)
@@ -117,7 +128,7 @@ preserve.
 
 | File                                                                                                                                                                                                             | Change                                                                                                                                                                               |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `backend/main.py`                                                                                                                                                                                                | Includes `arena_router`; calls `ensure_arena_tables()`; starts and stops the rankings collector                                                                                      |
+| `backend/main.py`                                                                                                                                                                                                | Includes `arena_router`; calls `ensure_arena_tables()`; starts and stops the rankings collector and the Netplay reaper                                                               |
 | `backend/endpoints/sockets/netplay.py`                                                                                                                                                                           | Falls back to `authenticate_netplay_bearer` on connect; keeps the token's scopes in the session                                                                                      |
 | `backend/endpoints/netplay.py`                                                                                                                                                                                   | `GET /api/netplay/ice-servers`                                                                                                                                                       |
 | `backend/endpoints/streaming.py`                                                                                                                                                                                 | `filter_online_targets` hides offline streaming nodes                                                                                                                                |
@@ -131,7 +142,9 @@ preserve.
 | `frontend/src/components/shared/AuthCard.vue`, `layouts/AuthLayout.vue`, `layouts/AppLayout.vue`                                                                                                                 | Branding and the login status strip (AuthLayout mounts the strip in an `r-auth__column` and keeps upstream's centred `place-items`)                                                  |
 | `frontend/src/composables/usePageTitle/index.ts`                                                                                                                                                                 | Instance title in the page title                                                                                                                                                     |
 | `frontend/src/components/Dialogs/AboutDialog.vue`, `ChangelogDialog.vue`, `AboutDialog.test.ts`                                                                                                                  | Take their links and releases from `arena/about.ts`: About describes RomM Arena and credits RomM; the Changelog shows Arena's release notes. The test resizes the Arena version tile |
+| `frontend/src/components/shared/VersionTag.vue`                                                                                                                                                                  | Shows the Arena version from `arena/about.ts` (`useArenaVersionDisplay`) on the sign-in screens                                                                                      |
 | `frontend/src/components/Player/EmulatorJSPlayer.vue`                                                                                                                                                            | Audio fix during Netplay                                                                                                                                                             |
+| `AppNav.test.ts`, `BottomNav.test.ts`, `AuthLayout.test.ts`, `usePageTitle/index.test.ts`, `plugins/router.test.ts`, `e2e/support/pages.ts`                                                                      | Mock the route, stub the login status strip, expect the Arena tabs and instance title, merge the Arena messages, list the Arena routes                                               |
 | `backend/tests/handler/auth/test_password_reset_link.py`                                                                                                                                                         | Expects the Arena email subject                                                                                                                                                      |
 | `backend/endpoints/feeds.py`                                                                                                                                                                                     | The Webrcade feed thumbnail and background are Arena's isotipo and `gallery.png`                                                                                                     |
 | `frontend/assets/isotipo.*`, `logotipo.*`, `logos/romm_logo_xbox_one_circle*`, `frontend/public/` icons, `.github/resources/isotipo.*`, `logotipo.*`, `.github/resources/screenshots/gallery.png`, `preview.gif` | Replaced by the RomM Arena logo, same names, so upstream code needs no change. On a merge conflict keep Arena's; see [development.md](development.md#logo)                           |

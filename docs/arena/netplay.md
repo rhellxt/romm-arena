@@ -92,15 +92,16 @@ The indices are those of RomP's table (0 to 15 libretro buttons, 16 to 23 analog
 
 ## Failures
 
-| Failure                                     | What happens                                                                                                           |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Wrong room password                         | The `join-room` ack carries an error; the Guest shows it                                                               |
-| No offer from the Host                      | Asks to renegotiate after 2.5 s                                                                                        |
-| Short network drop (`disconnected`)         | Nothing; WebRTC recovers or turns `failed`                                                                             |
-| WebRTC `failed` or `closed`, or `host-left` | End screen "Host ended the stream"; the Guest closes its socket and peer at once, so it doesn't become the room's Host |
-| Socket to RomM closes                       | "Disconnected" overlay; no automatic reconnection                                                                      |
-| No microphone, or no permission             | Message in the voice panel; the rest goes on                                                                           |
-| `GET /api/config` fails                     | Google's public STUN                                                                                                   |
+| Failure                                     | What happens                                                                                                                                                              |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Wrong room password                         | The `join-room` ack carries an error; the Guest shows it                                                                                                                  |
+| No offer from the Host                      | Asks to renegotiate after 2.5 s                                                                                                                                           |
+| Short network drop (`disconnected`)         | Nothing; WebRTC recovers or turns `failed`                                                                                                                                |
+| WebRTC `failed` or `closed`, or `host-left` | End screen "Host ended the stream"; the Guest closes its socket and peer at once, so it doesn't become the room's Host                                                    |
+| Socket to RomM closes                       | "Disconnected" overlay; no automatic reconnection                                                                                                                         |
+| RomM restarts during a game                 | Every socket dies without leaving its room. Within about 2 minutes the Netplay reaper removes those players, empty rooms disappear, and players open or join a room again |
+| No microphone, or no permission             | Message in the voice panel; the rest goes on                                                                                                                              |
+| `GET /api/config` fails                     | Google's public STUN                                                                                                                                                      |
 
 ## Keeping RomP compatible
 
