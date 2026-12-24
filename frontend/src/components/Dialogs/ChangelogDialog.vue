@@ -7,6 +7,11 @@
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import {
+  ARENA_NOTES_PAGE_URL,
+  ARENA_REPO,
+  fetchArenaReleases,
+} from "@/arena/about";
+import {
   AsyncMdPreview as MdPreview,
   loadMdPreview,
 } from "@/components/shared/asyncMarkdown";
@@ -18,19 +23,9 @@ import { shortenGithubLinks } from "@/utils/githubLinks";
 
 defineOptions({ inheritAttrs: false });
 
-type Release = {
-  tag_name: string;
-  name: string | null;
-  html_url: string;
-  published_at: string;
-  body: string;
-  prerelease: boolean;
-  draft: boolean;
-};
-
-const REPO = "rommapp/romm";
-const RELEASES_URL = `https://api.github.com/repos/${REPO}/releases?per_page=10`;
-const RELEASES_PAGE_URL = `https://github.com/${REPO}/releases`;
+// Arena: the history is RomM Arena's release notes, read from its repository.
+const REPO = ARENA_REPO;
+const RELEASES_PAGE_URL = ARENA_NOTES_PAGE_URL;
 
 const { t, locale } = useI18n();
 const { isLight: isLightTheme } = useThemeMode();
@@ -47,17 +42,11 @@ const {
 } = useFetchState(
   async () => {
     // The renderer downloads alongside the releases, so the spinner covers both.
-    const [res] = await Promise.all([
-      fetch(RELEASES_URL, {
-        headers: { Accept: "application/vnd.github+json" },
-      }),
-      loadMdPreview(),
-    ]);
-    if (!res.ok) throw new Error(`GitHub ${res.status}`);
-    const data: Release[] = await res.json();
-    return data
-      .filter((r) => !r.draft && !r.prerelease)
-      .map((r) => ({ ...r, body: shortenGithubLinks(r.body ?? "", REPO) }));
+    const [data] = await Promise.all([fetchArenaReleases(), loadMdPreview()]);
+    return data.map((r) => ({
+      ...r,
+      body: shortenGithubLinks(r.body ?? "", REPO),
+    }));
   },
   [],
   {

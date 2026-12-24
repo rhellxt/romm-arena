@@ -3,16 +3,15 @@
 // GlobalDialogs stack so the "About" entry in UserMenu renders the v2 glass
 // panel instead of the legacy card.
 import { useResizeObserver } from "@vueuse/core";
-import { computed, ref, watch } from "vue";
+import { ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import { useArenaAboutLinks } from "@/arena/about";
 import { useEmitterEvent } from "@/composables/useEmitterEvent";
-import { useVersionDisplay } from "@/composables/useVersionDisplay";
 import { RDialog, RIcon, RImage, RTooltip } from "@/lib";
 
 defineOptions({ inheritAttrs: false });
 
 const { t } = useI18n();
-const { version, href: versionHref } = useVersionDisplay();
 const show = ref(false);
 
 const openHandler = () => {
@@ -24,40 +23,8 @@ function closeDialog() {
   show.value = false;
 }
 
-type Link = {
-  icon?: string;
-  isotipo?: boolean;
-  label: string;
-  value: string;
-  href: string;
-};
-
-const links = computed<Link[]>(() => [
-  {
-    isotipo: true,
-    label: t("common.about-version"),
-    value: version.value,
-    href: versionHref.value,
-  },
-  {
-    icon: "mdi-code-braces",
-    label: t("common.about-source-code"),
-    value: "GitHub",
-    href: "https://github.com/rommapp/romm",
-  },
-  {
-    icon: "mdi-file-document-outline",
-    label: t("common.about-documentation"),
-    value: "docs.romm.app",
-    href: "https://docs.romm.app",
-  },
-  {
-    icon: "mdi-account-group",
-    label: t("common.about-community"),
-    value: "Discord",
-    href: "https://discord.com/invite/P5HtHnhUDH",
-  },
-]);
+// Arena: the tiles describe RomM Arena and credit RomM as its base.
+const links = useArenaAboutLinks();
 
 // Which tiles cut their value off, and then show it in full. Measured whenever
 // the grid lays out or a value changes, as RTooltip decides on the pointer's arrival.
@@ -83,7 +50,7 @@ watch(() => links.value.map((link) => link.value), measure, { flush: "post" });
     @close="closeDialog"
   >
     <template #header>
-      <span>{{ t("common.about-romm") }}</span>
+      <span>{{ t("arena.about.title") }}</span>
     </template>
     <template #content>
       <div ref="grid" class="r-about">

@@ -2,8 +2,8 @@ import { mount } from "@vue/test-utils";
 import mitt from "mitt";
 import { describe, expect, it, vi } from "vitest";
 import { defineComponent, nextTick } from "vue";
+import { useArenaStore } from "@/arena/store";
 import { RTooltip } from "@/lib";
-import storeHeartbeat from "@/stores/heartbeat";
 import type { Events } from "@/types/emitter";
 import AboutDialog from "./AboutDialog.vue";
 
@@ -72,14 +72,11 @@ describe("AboutDialog", () => {
     await layOut(wrapper, 60);
 
     size(wrapper, 480);
-    const heartbeat = storeHeartbeat();
-    heartbeat.value = {
-      ...heartbeat.value,
-      SYSTEM: {
-        ...heartbeat.value.SYSTEM,
-        VERSION: "development",
-        GIT_BRANCH: "claude/a-branch-name-too-long-for-its-tile",
-      },
+    // Arena: the first tile shows the Arena version.
+    const arena = useArenaStore();
+    arena.config = {
+      ...arena.config,
+      arena_version: "0.1.0-a-version-name-too-long-for-its-tile",
     };
     await nextTick();
 
