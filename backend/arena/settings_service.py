@@ -4,12 +4,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Final
 
+from arena import ARENA_VERSION
+from arena.db import arena_settings_table, ensure_arena_tables
 from fastapi import HTTPException, UploadFile, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
-from arena import ARENA_VERSION
-from arena.db import arena_settings_table, ensure_arena_tables
 from config import RESOURCES_BASE_PATH
 from config.config_manager import config_manager as cm
 from handler.database.base_handler import sync_session
@@ -34,6 +34,7 @@ DEFAULT_SETTINGS: Final[dict[str, str]] = {
     "instance_subtitle": "",
     "theme": "neon",
     "public_status_enabled": "true",
+    "public_recent_games_enabled": "true",
     "guide_enabled": "true",
     "guide_streaming_enabled": "true",
     "guide_streaming_ondemand_enabled": "false",
@@ -50,6 +51,7 @@ class ArenaConfigResponse(BaseModel):
     theme: str
     available_themes: list[str]
     public_status_enabled: bool
+    public_recent_games_enabled: bool
     guide_enabled: bool
     guide_streaming_enabled: bool
     guide_streaming_ondemand_enabled: bool
@@ -66,10 +68,13 @@ class ArenaSettingsUpdate(BaseModel):
     instance_subtitle: str | None = Field(default=None, max_length=MAX_SUBTITLE_LENGTH)
     theme: str | None = None
     public_status_enabled: bool | None = None
+    public_recent_games_enabled: bool | None = None
     guide_enabled: bool | None = None
     guide_streaming_enabled: bool | None = None
     guide_streaming_ondemand_enabled: bool | None = None
-    guide_custom_intro: str | None = Field(default=None, max_length=MAX_GUIDE_TEXT_LENGTH)
+    guide_custom_intro: str | None = Field(
+        default=None, max_length=MAX_GUIDE_TEXT_LENGTH
+    )
     guide_custom_streaming_note: str | None = Field(
         default=None, max_length=MAX_GUIDE_TEXT_LENGTH
     )
@@ -146,6 +151,10 @@ def _build_config_response(raw: dict[str, str]) -> ArenaConfigResponse:
         available_themes=list(AVAILABLE_THEMES),
         public_status_enabled=raw.get("public_status_enabled", "true").lower()
         == "true",
+        public_recent_games_enabled=raw.get(
+            "public_recent_games_enabled", "true"
+        ).lower()
+        == "true",
         guide_enabled=raw.get("guide_enabled", "true").lower() == "true",
         guide_streaming_enabled=raw.get("guide_streaming_enabled", "true").lower()
         == "true",
@@ -194,6 +203,11 @@ def update_arena_settings(payload: ArenaSettingsUpdate) -> ArenaConfigResponse:
     if payload.public_status_enabled is not None:
         updates["public_status_enabled"] = (
             "true" if payload.public_status_enabled else "false"
+        )
+
+    if payload.public_recent_games_enabled is not None:
+        updates["public_recent_games_enabled"] = (
+            "true" if payload.public_recent_games_enabled else "false"
         )
 
     if payload.guide_enabled is not None:

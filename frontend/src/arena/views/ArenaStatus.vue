@@ -43,18 +43,6 @@ interface BrowsingPlayer {
   avatar_url: string | null;
 }
 
-interface NetplayRoomItem {
-  session_id: string;
-  room_name: string;
-  game_id: number;
-  rom_name: string;
-  platform_slug: string;
-  host_name: string;
-  current_players: number;
-  max_players: number;
-  has_password: boolean;
-}
-
 interface RecentRomItem {
   id: number;
   name: string;
@@ -80,7 +68,6 @@ interface StatusPayload {
   players_playing: PlayingPlayer[];
   players_listening: ListeningPlayer[];
   players_browsing: BrowsingPlayer[];
-  netplay_rooms: NetplayRoomItem[];
   recent_roms: RecentRomItem[];
 }
 
@@ -150,6 +137,17 @@ function formatBytes(bytes: number): string {
   return `${mb.toFixed(1)} MB`;
 }
 
+/** Splits off the last word, which the neon theme paints in its second color. */
+function splitLastWord(text: string): { head: string; tail: string } {
+  const trimmed = text.trim();
+  const cut = trimmed.lastIndexOf(" ");
+  if (cut < 0) return { head: trimmed, tail: "" };
+  return { head: trimmed.slice(0, cut), tail: trimmed.slice(cut + 1) };
+}
+
+const brandTitle = computed(() => splitLastWord(config.value.instance_title));
+const brandSub = computed(() => splitLastWord(config.value.instance_subtitle));
+
 function formatMinutes(minutes: number): string {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
@@ -162,8 +160,18 @@ function elapsedLabel(iso: string | null): string {
   const ms = Date.now() - new Date(iso).getTime();
   if (!Number.isFinite(ms) || ms < 0) return "";
   const mins = Math.floor(ms / 60000);
-  if (mins < 1) return "<1 min";
-  return `${mins} min`;
+  if (mins < 1) return t("arena.status.elapsedNow");
+  if (mins < 60) return t("arena.status.elapsedMinutes", { m: mins });
+  return t("arena.status.elapsedHours", {
+    h: Math.floor(mins / 60),
+    m: mins % 60,
+  });
+}
+
+function deviceLabel(device: string): string {
+  const name = device.trim() || "web";
+  if (name.toLowerCase() === "web") return t("arena.status.deviceWeb");
+  return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
 const playingCount = computed(() => status.value?.players_playing.length ?? 0);
@@ -255,7 +263,9 @@ onBeforeUnmount(() => {
 
     <div
       class="arena-status-page"
-      :class="{ 'arena-status-page--with-nav': Boolean(user) }"
+      :class="
+        user ? 'arena-status-page--with-nav' : 'arena-status-page--visitor'
+      "
     >
       <!-- Status dashboard header -->
       <header class="arena-balcao-head">
@@ -267,32 +277,55 @@ onBeforeUnmount(() => {
           />
           <div>
             <h1 class="arena-balcao-head__title">
-              {{ config.instance_title }}
+              <span class="arena-balcao-head__title-head">{{
+                brandTitle.head
+              }}</span>
+              <span
+                v-if="brandTitle.tail"
+                class="arena-balcao-head__title-tail"
+                >{{ brandTitle.tail }}</span
+              >
             </h1>
             <p v-if="config.instance_subtitle" class="arena-balcao-head__sub">
-              {{ config.instance_subtitle }}
+              <span class="arena-balcao-head__sub-head">{{
+                brandSub.head
+              }}</span>
+              <template v-if="brandSub.tail">
+                <span class="arena-balcao-head__sub-tail">{{
+                  brandSub.tail
+                }}</span>
+              </template>
             </p>
             <span class="arena-balcao-head__ver">v5.5.2</span>
           </div>
         </div>
 
         <div class="arena-balcao-head__right">
-          <span class="arena-status-pill arena-status-pill--online">
-            <span class="arena-dot" />
-            <strong>{{ t("arena.status.serverOnline") }}</strong>
-            <span v-if="status" class="arena-muted">
-              · {{ t("arena.status.uptime") }}
-              {{ formatUptime(status.uptime_seconds) }}
+          <span
+            v-if="rankings && rankings.user_total_minutes !== null && user"
+            class="arena-status-pill arena-status-pill--user"
+          >
+            <span class="arena-dot arena-dot--magenta" />
+            <span class="arena-status-pill__label">
+              {{ t("arena.status.player") }}
+              <strong>{{ user.username }}</strong>:
+            </span>
+            <span class="arena-status-pill__val">
+              {{
+                t("arena.status.playedTime", {
+                  time: formatMinutes(rankings.user_total_minutes),
+                })
+              }}
             </span>
           </span>
 
-          <span
-            v-if="rankings && rankings.user_total_minutes !== null && user"
-            class="arena-status-pill arena-status-pill--accent"
-          >
-            <RIcon icon="mdi-trophy-outline" :size="14" />
-            {{ t("arena.status.yourPlaytime") }}:
-            <strong>{{ formatMinutes(rankings.user_total_minutes) }}</strong>
+          <span class="arena-status-pill arena-status-pill--online">
+            <span class="arena-dot arena-dot--pulse" />
+            <strong>{{ t("arena.status.serverOnline") }}</strong>
+            <span v-if="status" class="arena-status-pill__muted">
+              · {{ t("arena.status.uptime") }}
+              {{ formatUptime(status.uptime_seconds) }}
+            </span>
           </span>
 
           <router-link
@@ -398,28 +431,18 @@ onBeforeUnmount(() => {
                   :style="{ backgroundImage: `url(${p.cover_url})` }"
                 />
                 <div class="arena-play-card__top">
-                  <div class="arena-play-badges">
-                    <span class="arena-play-badge">
-                      <span class="arena-dot arena-dot--sm" />
-                      {{ t("arena.status.playingBadge") }}
-                    </span>
-                    <span v-if="p.netplay" class="arena-netplay-pill">
-                      NETPLAY ·
-                      {{
-                        p.netplay.role === "host"
-                          ? t("arena.status.netplayHost")
-                          : t("arena.status.netplayGuest")
-                      }}
-                      ({{ p.netplay.current_players }}/{{
-                        p.netplay.max_players
-                      }})
-                    </span>
-                  </div>
+                  <span class="arena-play-badge">
+                    <span class="arena-dot arena-dot--sm" />
+                    {{ t("arena.status.playingBadge") }}
+                  </span>
                   <span class="arena-play-meta">
-                    {{ p.device_type }}
-                    <template v-if="elapsedLabel(p.started_at)">
-                      · {{ elapsedLabel(p.started_at) }}
-                    </template>
+                    {{ deviceLabel(p.device_type)
+                    }}<span
+                      v-if="elapsedLabel(p.started_at)"
+                      class="arena-play-meta__time"
+                    >
+                      · {{ elapsedLabel(p.started_at) }}</span
+                    >
                   </span>
                 </div>
                 <div class="arena-play-card__body">
@@ -434,7 +457,9 @@ onBeforeUnmount(() => {
                       p.username.slice(0, 1).toUpperCase()
                     }}</span>
                   </div>
-                  <div class="arena-play-card__info">
+                  <div
+                    class="arena-play-card__info arena-play-card__info--playing"
+                  >
                     <strong class="arena-play-card__user">{{
                       p.username
                     }}</strong>
@@ -449,6 +474,37 @@ onBeforeUnmount(() => {
                       />
                       <RIcon v-else icon="mdi-gamepad-variant" :size="14" />
                       <span>{{ p.platform_name || p.platform_slug }}</span>
+                    </div>
+                    <div
+                      v-if="p.netplay"
+                      class="arena-netplay-line"
+                      :class="{
+                        'arena-netplay-line--host': p.netplay.role === 'host',
+                      }"
+                      :title="`${
+                        p.netplay.role === 'host'
+                          ? t('arena.status.netplayHost')
+                          : t('arena.status.netplayGuest')
+                      } · ${p.netplay.room_name}`"
+                    >
+                      <RIcon
+                        v-if="p.netplay.role === 'host'"
+                        icon="mdi-crown"
+                        :size="13"
+                        class="arena-netplay-line__crown"
+                      />
+                      <span v-else class="arena-netplay-line__dot" />
+                      <span class="arena-netplay-line__text">
+                        Netplay: <strong>{{ p.netplay.room_name }}</strong>
+                      </span>
+                      <span
+                        v-if="p.netplay.max_players > 0"
+                        class="arena-netplay-line__slots"
+                      >
+                        {{ p.netplay.current_players }}/{{
+                          p.netplay.max_players
+                        }}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -501,7 +557,7 @@ onBeforeUnmount(() => {
               >
                 <span class="arena-browse-badge">
                   <span class="arena-dot arena-dot--cyan" />
-                  {{ t("arena.status.browsing").toUpperCase() }}
+                  {{ t("arena.status.browsingBadge") }}
                 </span>
                 <div class="arena-play-card__body">
                   <div class="arena-avatar-ring arena-avatar-ring--cyan">
@@ -519,46 +575,16 @@ onBeforeUnmount(() => {
                     <strong class="arena-play-card__user">{{
                       b.username
                     }}</strong>
-                    <div class="arena-play-card__plat">
-                      {{ config.instance_title }}
+                    <div class="arena-play-card__sub">
+                      {{ t("arena.status.activeNow") }} ·
+                      {{
+                        t("arena.status.browsingIn", {
+                          name: config.instance_title,
+                        })
+                      }}
                     </div>
                   </div>
                 </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Netplay Rooms -->
-        <section v-if="status.netplay_rooms.length > 0" class="arena-section">
-          <div class="arena-section__head">
-            <h2>
-              {{ t("arena.status.netplayRooms") }}
-              <span class="arena-count-badge">
-                {{ status.netplay_rooms.length }}
-              </span>
-            </h2>
-          </div>
-          <div class="arena-netplay-grid">
-            <div
-              v-for="room in status.netplay_rooms"
-              :key="room.session_id"
-              class="arena-netplay-card"
-            >
-              <div class="arena-netplay-card__top">
-                <strong>{{ room.room_name }}</strong>
-                <span class="arena-status-pill">
-                  <RIcon
-                    v-if="room.has_password"
-                    icon="mdi-lock-outline"
-                    :size="13"
-                  />
-                  {{ room.current_players }}/{{ room.max_players }}
-                </span>
-              </div>
-              <div class="arena-muted">
-                {{ room.rom_name || `ROM #${room.game_id}` }} ·
-                {{ room.host_name }}
               </div>
             </div>
           </div>
@@ -716,7 +742,7 @@ onBeforeUnmount(() => {
               v-for="(rom, idx) in status.recent_roms"
               :key="rom.id"
               :to="
-                user ? { name: ROUTES.ROM, params: { id: rom.id } } : undefined
+                user ? { name: ROUTES.ROM, params: { rom: rom.id } } : undefined
               "
               class="arena-recent-card r-card-fade"
               :style="{ '--card-fade-i': idx }"
@@ -730,8 +756,19 @@ onBeforeUnmount(() => {
                 />
                 <RIcon v-else icon="mdi-gamepad-variant-outline" :size="28" />
               </div>
-              <div class="arena-recent-card__name">{{ rom.name }}</div>
-              <div class="arena-recent-card__plat">{{ rom.platform_name }}</div>
+              <div class="arena-recent-card__info">
+                <div class="arena-recent-card__name">{{ rom.name }}</div>
+                <div class="arena-recent-card__plat">
+                  <img
+                    v-if="rom.platform_slug && !failedIcons[rom.platform_slug]"
+                    :src="`/assets/platforms/${rom.platform_slug}.svg`"
+                    alt=""
+                    class="arena-plat-icon"
+                    @error="onIconError(rom.platform_slug)"
+                  />
+                  <span>{{ rom.platform_name }}</span>
+                </div>
+              </div>
             </component>
           </div>
         </section>
@@ -777,19 +814,54 @@ onBeforeUnmount(() => {
 }
 
 .arena-status-page {
+  /* Lobby palette: the Balcão's colors under neon, RomM tokens elsewhere. */
+  --lb-cyan: var(--arena-cyan, var(--r-color-brand-primary));
+  --lb-magenta: var(--arena-magenta, var(--r-color-brand-secondary));
+  --lb-purple: var(--arena-purple, var(--r-color-brand-accent));
+  --lb-purple-soft: var(--arena-purple-soft, var(--r-color-brand-accent));
+  --lb-green: var(--arena-green, var(--r-color-success));
+  --lb-gold: var(--arena-gold, var(--r-color-warning));
+  --lb-text: var(--arena-text, var(--r-color-fg));
+  --lb-white: var(--r-color-fg-heading);
+  --lb-muted: var(--arena-muted, var(--r-color-fg-muted));
+  --lb-glass: var(--arena-lobby-glass, var(--r-color-bg-elevated));
+  --lb-card: var(--arena-lobby-card, var(--r-color-bg-elevated));
+  --lb-tile: var(--arena-lobby-tile, var(--r-color-surface));
+  --lb-shade: var(--arena-lobby-shade, var(--r-color-canvas-bg-deep));
+  --lb-black: var(--arena-black, var(--r-color-canvas-bg-deep));
+  --lb-cyan-pale: var(--arena-cyan-pale, var(--r-color-brand-primary));
+  --lb-cyan-light: var(--arena-cyan-light, var(--r-color-brand-primary));
+  --lb-cyan-sub: var(--arena-cyan-sub, var(--r-color-fg-muted));
+  --lb-pink-light: var(--arena-pink-light, var(--r-color-brand-secondary));
+  --lb-pink-pale: var(--arena-pink-pale, var(--r-color-brand-secondary));
+  --lb-green-light: var(--arena-green-light, var(--r-color-success));
+  --lb-green-pale: var(--arena-green-pale, var(--r-color-success));
+  --lb-gold-pale: var(--arena-gold-pale, var(--r-color-warning));
+  --lb-slate: var(--arena-slate, var(--r-color-fg-secondary));
+  --lb-slate-light: var(--arena-slate-light, var(--r-color-fg));
+  --lb-slate-dim: var(--arena-slate-dim, var(--r-color-fg-muted));
+  --lb-heading-dim: var(--arena-heading-dim, var(--r-color-fg-muted));
+  --lb-blur: 14px;
+
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 1120px;
+  max-width: 1212px;
   margin: 0 auto;
-  padding: 28px 20px 64px;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
+  padding: 24px 16px 48px;
+  font-size: 16px;
+  line-height: normal;
+  color: var(--lb-text);
 }
 
 .arena-status-page--with-nav {
-  padding-top: calc(var(--r-nav-h) + 22px);
+  padding-top: 24px;
+}
+
+/* AppLayout keeps the nav bar's height free even when it hides the bar for
+   visitors; pull the page back up so it starts like the signed-in one. */
+.arena-status-page--visitor {
+  margin-top: calc(var(--r-safe-t) - var(--r-nav-h));
 }
 
 .arena-balcao-head {
@@ -797,9 +869,10 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--r-color-border);
+  gap: 14px;
+  margin-bottom: 24px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid color-mix(in srgb, var(--lb-cyan) 16%, transparent);
 }
 
 .arena-balcao-head__brand {
@@ -809,65 +882,119 @@ onBeforeUnmount(() => {
 }
 
 .arena-balcao-head__logo {
-  width: 48px;
-  height: 48px;
+  width: 50px;
+  height: 54px;
   object-fit: contain;
-  border-radius: 10px;
+  display: block;
+  flex-shrink: 0;
+  filter: drop-shadow(
+    0 0 8px color-mix(in srgb, var(--lb-cyan) 35%, transparent)
+  );
 }
 
 .arena-balcao-head__title {
   margin: 0;
-  font-size: 21px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 7px;
+  font-size: 23.7px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  line-height: 1.05;
   text-transform: uppercase;
   color: var(--r-color-fg-heading);
 }
 
-:global(html[data-arena-theme="neon"]) .arena-balcao-head__title {
-  background: linear-gradient(90deg, #00ffff 0%, #c084fc 55%, #ff4fa3 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+:global(html[data-arena-theme="neon"] .arena-balcao-head__title) {
+  color: var(--lb-cyan);
+}
+
+:global(html[data-arena-theme="neon"] .arena-balcao-head__title-head) {
+  color: var(--lb-cyan);
+  text-shadow: 0 0 12px color-mix(in srgb, var(--lb-cyan) 45%, transparent);
+}
+
+:global(html[data-arena-theme="neon"] .arena-balcao-head__title-tail) {
+  color: var(--lb-magenta);
+  text-shadow: 0 0 12px color-mix(in srgb, var(--lb-magenta) 50%, transparent);
+}
+
+:global(html[data-arena-theme="neon"] .arena-balcao-head__sub-head) {
+  color: var(--lb-cyan-sub);
+}
+
+:global(html[data-arena-theme="neon"] .arena-balcao-head__sub-tail) {
+  color: var(--lb-pink-light);
 }
 
 .arena-balcao-head__sub {
-  margin: 2px 0 0;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
+  margin: 3px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--r-color-fg-muted);
+  color: var(--lb-muted);
 }
 
 .arena-balcao-head__ver {
-  display: inline-block;
-  margin-top: 2px;
-  font-size: 11px;
-  color: var(--r-color-fg-faint);
+  display: block;
+  margin-top: 3px;
+  font-size: 12.2px;
+  color: var(--lb-muted);
 }
 
 .arena-balcao-head__right {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  justify-content: flex-end;
+  gap: 10px;
 }
 
 .arena-status-pill {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 6px 14px;
+  gap: 8px;
+  padding: 8px 15px;
   border-radius: 999px;
-  font-size: 12.5px;
-  background: var(--r-color-surface);
-  border: 1px solid var(--r-color-border);
-  color: var(--r-color-fg);
+  font-size: 13.8px;
+  font-weight: 600;
+  background: var(--lb-glass);
+  backdrop-filter: blur(var(--lb-blur));
+  border: 1px solid color-mix(in srgb, var(--lb-cyan) 24%, transparent);
+  box-shadow: 0 4px 18px color-mix(in srgb, var(--lb-black) 35%, transparent);
+  color: var(--lb-text);
+}
+
+.arena-status-pill__muted {
+  color: var(--lb-muted);
+  font-size: 13.1px;
+  font-weight: 500;
+}
+
+.arena-status-pill__label {
+  color: var(--lb-muted);
+  font-size: 13.4px;
+  font-weight: 500;
+}
+
+.arena-status-pill__label strong {
+  color: var(--lb-white);
+  font-weight: 600;
+}
+
+.arena-status-pill__val {
+  color: var(--lb-cyan-light);
+  font-size: 13.4px;
+  font-weight: 700;
 }
 
 .arena-status-pill--online {
-  border-color: color-mix(in srgb, var(--r-color-success) 45%, transparent);
+  border-color: color-mix(in srgb, var(--lb-cyan) 24%, transparent);
 }
 
 .arena-status-pill--offline {
@@ -876,12 +1003,13 @@ onBeforeUnmount(() => {
 }
 
 .arena-status-pill--accent {
-  border-color: color-mix(
-    in srgb,
-    var(--r-color-brand-primary) 48%,
-    transparent
-  );
-  color: var(--r-color-brand-primary);
+  border-color: color-mix(in srgb, var(--lb-cyan) 48%, transparent);
+  color: var(--lb-cyan);
+}
+
+.arena-status-pill--user {
+  gap: 7px;
+  border-color: color-mix(in srgb, var(--lb-magenta) 32%, transparent);
 }
 
 .arena-login-btn {
@@ -919,21 +1047,38 @@ onBeforeUnmount(() => {
 }
 
 .arena-empty-box {
-  padding: 26px 20px;
-  border-radius: 12px;
-  border: 1px dashed var(--r-color-border-strong);
-  background: color-mix(in srgb, var(--r-color-bg-elevated) 55%, transparent);
+  padding: 28px;
+  border-radius: 15px;
+  border: 1px dashed color-mix(in srgb, var(--lb-cyan) 26%, transparent);
+  background: var(--lb-glass);
+  backdrop-filter: blur(var(--lb-blur));
   text-align: center;
-  font-size: 13.5px;
-  color: var(--r-color-fg-muted);
+  color: var(--lb-muted);
 }
 
 .arena-dot {
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
-  background: #22c55e;
-  box-shadow: 0 0 8px rgba(34, 197, 94, 0.85);
+  flex-shrink: 0;
+  background: var(--lb-green);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--lb-green) 70%, transparent);
+}
+
+.arena-dot--pulse {
+  animation: arena-dot-pulse 2.2s infinite;
+}
+
+@keyframes arena-dot-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--lb-green) 60%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 8px color-mix(in srgb, var(--lb-green) 0%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--lb-green) 0%, transparent);
+  }
 }
 
 .arena-dot--sm {
@@ -942,78 +1087,78 @@ onBeforeUnmount(() => {
 }
 
 .arena-dot--cyan {
-  width: 7px;
-  height: 7px;
-  background: #00e5ff;
-  box-shadow: 0 0 8px rgba(0, 229, 255, 0.85);
+  background: var(--lb-cyan);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--lb-cyan) 70%, transparent);
 }
 
 .arena-dot--magenta {
-  width: 7px;
-  height: 7px;
-  background: #ff4fa3;
-  box-shadow: 0 0 8px rgba(255, 79, 163, 0.85);
+  background: var(--lb-magenta);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--lb-magenta) 65%, transparent);
 }
 
 .arena-kpi-row {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-}
-
-@media (max-width: 760px) {
-  .arena-kpi-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+  margin-bottom: 28px;
 }
 
 .arena-kpi-box {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 18px 20px;
-  border-radius: 14px;
-  background: var(--r-color-bg-elevated);
-  border: 1px solid var(--r-color-border);
-  backdrop-filter: blur(14px);
+  padding: 16px 18px;
+  border-radius: 15px;
+  background: var(--lb-glass);
+  backdrop-filter: blur(var(--lb-blur));
+  border: 1px solid color-mix(in srgb, var(--lb-cyan) 34%, transparent);
+  box-shadow:
+    0 8px 26px color-mix(in srgb, var(--lb-black) 32%, transparent),
+    0 0 14px color-mix(in srgb, var(--lb-cyan) 8%, transparent);
 }
 
-:global(html[data-arena-theme="neon"]) .arena-kpi-box--cyan {
-  border-color: rgba(0, 255, 255, 0.24);
+:global(html[data-arena-theme="neon"] .arena-kpi-box--cyan) {
+  border-color: color-mix(in srgb, var(--lb-cyan) 34%, transparent);
 }
 
-:global(html[data-arena-theme="neon"]) .arena-kpi-box--magenta {
-  border-color: rgba(255, 0, 127, 0.28);
+:global(html[data-arena-theme="neon"] .arena-kpi-box--magenta) {
+  border-color: color-mix(in srgb, var(--lb-magenta) 38%, transparent);
+  box-shadow:
+    0 8px 26px color-mix(in srgb, var(--lb-black) 32%, transparent),
+    0 0 14px color-mix(in srgb, var(--lb-magenta) 9%, transparent);
 }
 
-:global(html[data-arena-theme="neon"]) .arena-kpi-box--purple {
-  border-color: rgba(139, 0, 255, 0.34);
+:global(html[data-arena-theme="neon"] .arena-kpi-box--purple) {
+  border-color: color-mix(in srgb, var(--lb-purple-soft) 42%, transparent);
+  box-shadow:
+    0 8px 26px color-mix(in srgb, var(--lb-black) 32%, transparent),
+    0 0 14px color-mix(in srgb, var(--lb-purple) 11%, transparent);
 }
 
 .arena-kpi-box__label {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--r-color-fg-muted);
+  color: var(--lb-muted);
 }
 
 .arena-kpi-box__val {
-  font-size: 28px;
+  margin-top: 6px;
+  font-size: 28.8px;
   font-weight: 800;
-  color: var(--r-color-fg-heading);
-  line-height: 1.12;
+  line-height: 1.2;
+  color: var(--lb-white);
 }
 
 .arena-kpi-box__sub {
-  font-size: 12px;
-  color: var(--r-color-fg-muted);
+  margin-top: 4px;
+  font-size: 12.8px;
+  color: var(--lb-muted);
 }
 
+/* Block, not flex: margins then collapse like the Balcão's sections. */
 .arena-section {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  display: block;
 }
 
 .arena-section__head {
@@ -1021,33 +1166,31 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
+  margin: 26px 0 14px;
 }
 
 .arena-section__head h2 {
   margin: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 17px;
+  gap: 9px;
+  font-size: 17.9px;
   font-weight: 700;
-  color: var(--r-color-fg-heading);
+  color: var(--lb-text);
 }
 
 .arena-count-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 24px;
-  height: 22px;
-  padding: 0 7px;
+  padding: 2px 10px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 700;
-  background: color-mix(in srgb, var(--r-color-brand-primary) 16%, transparent);
-  border: 1px solid
-    color-mix(in srgb, var(--r-color-brand-primary) 42%, transparent);
-  color: var(--r-color-brand-primary);
+  background: color-mix(in srgb, var(--lb-cyan) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--lb-cyan) 35%, transparent);
+  color: var(--lb-cyan-pale);
 }
 
 .arena-panel {
@@ -1071,32 +1214,49 @@ onBeforeUnmount(() => {
 
 .arena-muted {
   margin: 0;
-  font-size: 13px;
-  color: #9ea4c4;
+  font-size: 13.8px;
+  color: var(--lb-muted);
 }
 
 .arena-online-stack {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
 }
 
 .arena-playing-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
-  gap: 14px;
+  gap: 16px;
 }
 
 .arena-play-card {
   position: relative;
   overflow: hidden;
-  border-radius: 14px;
-  padding: 14px 16px;
-  background: rgba(14, 12, 26, 0.85);
-  border: 1px solid rgba(34, 197, 94, 0.36);
+  border-radius: 16px;
+  padding: 16px;
+  background: var(--lb-card);
+  border: 1px solid color-mix(in srgb, var(--lb-green) 45%, transparent);
+  box-shadow:
+    0 8px 24px color-mix(in srgb, var(--lb-black) 35%, transparent),
+    0 0 14px color-mix(in srgb, var(--lb-green) 10%, transparent);
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+/* Darkens the cover from the left so the text stays readable. */
+.arena-play-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    95deg,
+    color-mix(in srgb, var(--lb-shade) 86%, transparent) 0%,
+    color-mix(in srgb, var(--lb-shade) 56%, transparent) 55%,
+    color-mix(in srgb, var(--lb-shade) 24%, transparent) 100%
+  );
+  pointer-events: none;
 }
 
 .arena-play-card__bg {
@@ -1104,8 +1264,9 @@ onBeforeUnmount(() => {
   inset: 0;
   background-size: cover;
   background-position: center;
-  opacity: 0.22;
-  filter: blur(4px) saturate(1.2);
+  opacity: 0.52;
+  filter: blur(1px) brightness(0.8);
+  transform: scale(1.05);
   pointer-events: none;
 }
 
@@ -1122,47 +1283,95 @@ onBeforeUnmount(() => {
   gap: 8px;
 }
 
-.arena-play-badges {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
 .arena-play-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 10px;
+  width: fit-content;
+  padding: 4px 10px;
   border-radius: 999px;
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  background: rgba(34, 197, 94, 0.16);
-  border: 1px solid rgba(34, 197, 94, 0.45);
-  color: #4ade80;
+  font-size: 11.2px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: color-mix(in srgb, var(--lb-green) 20%, transparent);
+  border: 1px solid color-mix(in srgb, var(--lb-green) 48%, transparent);
+  color: var(--lb-green-pale);
 }
 
-.arena-netplay-pill {
+.arena-netplay-line {
   display: inline-flex;
   align-items: center;
-  padding: 3px 9px;
+  align-self: flex-start;
+  gap: 5px;
+  max-width: 100%;
+  margin-top: 4px;
+  padding: 1px 8px;
   border-radius: 999px;
-  font-size: 10.5px;
+  font-size: 11.2px;
+  line-height: 1.3;
+  background: color-mix(in srgb, var(--lb-cyan) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--lb-cyan) 38%, transparent);
+  color: var(--lb-cyan-pale);
+}
+
+.arena-netplay-line--host {
+  background: color-mix(in srgb, var(--lb-gold) 14%, transparent);
+  border-color: color-mix(in srgb, var(--lb-gold) 45%, transparent);
+  color: var(--lb-gold-pale);
+}
+
+.arena-netplay-line strong {
   font-weight: 700;
-  letter-spacing: 0.04em;
-  background: rgba(132, 204, 22, 0.16);
-  border: 1px solid rgba(132, 204, 22, 0.45);
-  color: #bef264;
+  color: var(--lb-white);
+}
+
+.arena-netplay-line__text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.arena-netplay-line__crown {
+  flex-shrink: 0;
+  color: var(--lb-gold);
+  filter: drop-shadow(
+    0 0 4px color-mix(in srgb, var(--lb-gold) 55%, transparent)
+  );
+}
+
+.arena-netplay-line__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--lb-cyan);
+  box-shadow: 0 0 6px var(--lb-cyan);
+}
+
+.arena-netplay-line__slots {
+  flex-shrink: 0;
+  margin-left: 2px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.92;
 }
 
 .arena-play-meta {
-  font-size: 11.5px;
+  flex-shrink: 0;
+  white-space: nowrap;
   padding: 3px 9px;
   border-radius: 999px;
-  background: rgba(8, 7, 17, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #cbd5e1;
+  font-size: 11.2px;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--lb-shade) 72%, transparent);
+  border: 1px solid color-mix(in srgb, var(--lb-white) 14%, transparent);
+  color: var(--lb-slate-light);
+}
+
+.arena-play-meta__time {
+  font-weight: 400;
+  color: var(--lb-slate-dim);
 }
 
 .arena-play-card__body {
@@ -1172,19 +1381,18 @@ onBeforeUnmount(() => {
 }
 
 .arena-avatar-ring {
-  width: 54px;
-  height: 54px;
+  width: 80px;
+  height: 80px;
   border-radius: 50%;
-  border: 2px solid #22c55e;
-  box-shadow: 0 0 14px rgba(34, 197, 94, 0.35);
+  border: 2px solid color-mix(in srgb, var(--lb-green) 60%, transparent);
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #16142a;
-  font-size: 20px;
+  background: var(--r-color-avatar-gradient);
+  font-size: 25.6px;
   font-weight: 800;
-  color: #00e5ff;
+  color: var(--lb-white);
   flex-shrink: 0;
 }
 
@@ -1198,36 +1406,58 @@ onBeforeUnmount(() => {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+}
+
+.arena-play-card__info--playing {
+  min-height: 84px;
+  justify-content: center;
 }
 
 .arena-play-card__user {
-  font-size: 15px;
-  color: #ffffff;
+  font-weight: 700;
+  font-size: 15.4px;
+  color: var(--lb-white);
+  text-shadow: 0 1px 2px color-mix(in srgb, var(--lb-black) 60%, transparent);
 }
 
 .arena-play-card__game {
-  font-size: 14px;
+  margin-top: 2px;
+  font-size: 14.4px;
   font-weight: 600;
-  color: #00e5ff;
+  color: var(--lb-green-light);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 2px color-mix(in srgb, var(--lb-black) 60%, transparent);
+}
+
+.arena-play-card__plat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-top: 3px;
+  font-size: 12.5px;
+  color: var(--lb-slate);
+}
+
+.arena-play-card__plat span {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.arena-play-card__plat {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: #cbd5e1;
+.arena-play-card__sub {
+  margin-top: 3px;
+  font-size: 12.8px;
+  color: var(--lb-muted);
 }
 
 .arena-plat-icon {
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
   object-fit: contain;
-  filter: brightness(0) invert(1);
+  flex-shrink: 0;
 }
 
 .arena-chip-list {
@@ -1257,47 +1487,33 @@ onBeforeUnmount(() => {
   color: #9ea4c4;
 }
 
-.arena-netplay-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 12px;
-}
-
-.arena-netplay-card {
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: rgba(14, 12, 26, 0.74);
-  border: 1px solid rgba(139, 0, 255, 0.4);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.arena-netplay-card__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
 .arena-tabs {
   display: inline-flex;
-  padding: 3px;
-  border-radius: 10px;
-  background: var(--r-color-surface);
-  border: 1px solid var(--r-color-border);
   gap: 4px;
+  padding: 4px;
+  border-radius: 11px;
+  background: var(--lb-glass);
+  backdrop-filter: blur(var(--lb-blur));
+  border: 1px solid color-mix(in srgb, var(--lb-white) 12%, transparent);
 }
 
 .arena-tab {
-  padding: 5px 13px;
-  border-radius: 7px;
+  padding: 6px 14px;
+  border-radius: 8px;
   border: 1px solid transparent;
   background: transparent;
-  color: var(--r-color-fg-muted);
-  font-size: 12.5px;
+  color: var(--lb-muted);
+  font-size: 13.1px;
   font-weight: 600;
   cursor: pointer;
+  transition:
+    color 0.15s ease,
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.arena-tab:hover {
+  color: var(--lb-white);
 }
 
 .arena-tab--active {
@@ -1313,27 +1529,32 @@ onBeforeUnmount(() => {
 .arena-tab--active.arena-tab--neon {
   background: linear-gradient(
     90deg,
-    rgba(0, 255, 255, 0.2) 0%,
-    rgba(255, 0, 127, 0.24) 100%
+    color-mix(in srgb, var(--lb-cyan) 22%, transparent),
+    color-mix(in srgb, var(--lb-magenta) 24%, transparent)
   );
-  border-color: rgba(0, 255, 255, 0.55);
-  box-shadow: 0 0 12px rgba(0, 255, 255, 0.24);
-  color: #ffffff;
+  border-color: color-mix(in srgb, var(--lb-cyan) 45%, transparent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--lb-cyan) 18%, transparent);
+  color: var(--lb-white);
 }
 
 .arena-browse-card {
-  border-radius: 14px;
-  padding: 14px 16px;
-  background: var(--r-color-bg-elevated);
-  border: 1px solid var(--r-color-border);
-  backdrop-filter: blur(14px);
+  border-radius: 16px;
+  padding: 16px;
+  background: var(--lb-glass);
+  backdrop-filter: blur(var(--lb-blur));
+  border: 1px solid color-mix(in srgb, var(--lb-cyan) 34%, transparent);
+  box-shadow:
+    0 8px 24px color-mix(in srgb, var(--lb-black) 32%, transparent),
+    0 0 14px color-mix(in srgb, var(--lb-cyan) 8%, transparent);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  justify-content: space-between;
+  gap: 14px;
 }
 
 .arena-browse-card--listening {
-  border-color: rgba(255, 0, 127, 0.36);
+  background: var(--lb-card);
+  border-color: color-mix(in srgb, var(--lb-magenta) 44%, transparent);
 }
 
 .arena-browse-badge {
@@ -1343,74 +1564,69 @@ onBeforeUnmount(() => {
   gap: 6px;
   padding: 4px 10px;
   border-radius: 999px;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  background: color-mix(in srgb, var(--r-color-brand-primary) 14%, transparent);
-  border: 1px solid
-    color-mix(in srgb, var(--r-color-brand-primary) 36%, transparent);
-  color: var(--r-color-brand-primary);
+  font-size: 11.2px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  background: color-mix(in srgb, var(--lb-cyan) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--lb-cyan) 38%, transparent);
+  color: var(--lb-cyan-pale);
 }
 
 .arena-browse-badge--listening {
-  background: rgba(255, 0, 127, 0.16);
-  border-color: rgba(255, 0, 127, 0.45);
-  color: #ff7cc2;
+  background: color-mix(in srgb, var(--lb-magenta) 22%, transparent);
+  border-color: color-mix(in srgb, var(--lb-magenta) 50%, transparent);
+  color: var(--lb-pink-pale);
 }
 
 .arena-avatar-ring--cyan {
-  border-color: var(--r-color-brand-primary);
+  border-color: color-mix(in srgb, var(--lb-cyan) 42%, transparent);
   background: var(--r-color-avatar-gradient);
-  color: #ffffff;
-  box-shadow: 0 0 14px
-    color-mix(in srgb, var(--r-color-brand-primary) 35%, transparent);
+  color: var(--lb-white);
 }
 
 .arena-avatar-ring--magenta {
-  border-color: #ff4fa3;
-  background: linear-gradient(135deg, #8b00ff, #ff007f);
-  color: #ffffff;
-  box-shadow: 0 0 14px rgba(255, 0, 127, 0.35);
+  border-color: color-mix(in srgb, var(--lb-magenta) 58%, transparent);
+  background: color-mix(in srgb, var(--lb-purple) 35%, transparent);
+  color: var(--lb-white);
 }
 
 .arena-rankings-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
   gap: 16px;
-}
-
-@media (max-width: 820px) {
-  .arena-rankings-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  margin-bottom: 26px;
 }
 
 .arena-rank-card {
-  padding: 18px 20px;
-  border-radius: 14px;
-  background: var(--r-color-bg-elevated);
-  border: 1px solid var(--r-color-border);
-  backdrop-filter: blur(14px);
+  min-width: 0;
+  padding: 18px;
+  border-radius: 16px;
+  background: var(--lb-glass);
+  backdrop-filter: blur(var(--lb-blur));
+  border: 1px solid color-mix(in srgb, var(--lb-cyan) 22%, transparent);
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--lb-black) 34%, transparent);
+  overflow: hidden;
 }
 
-:global(html[data-arena-theme="neon"]) .arena-rank-card--cyan {
-  border-color: rgba(0, 255, 255, 0.22);
+:global(html[data-arena-theme="neon"] .arena-rank-card--cyan) {
+  border-color: color-mix(in srgb, var(--lb-cyan) 22%, transparent);
 }
 
-:global(html[data-arena-theme="neon"]) .arena-rank-card--magenta {
-  border-color: rgba(255, 0, 127, 0.24);
+:global(html[data-arena-theme="neon"] .arena-rank-card--magenta) {
+  border-color: color-mix(in srgb, var(--lb-magenta) 24%, transparent);
 }
 
 .arena-rank-card__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #9ea4c4;
+  gap: 8px;
   margin-bottom: 14px;
+  font-size: 13.1px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--lb-heading-dim);
 }
 
 .arena-rank-list {
@@ -1419,32 +1635,33 @@ onBeforeUnmount(() => {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 11px;
 }
 
 .arena-rank-row {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
 .arena-rank-row__top {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
+  font-size: 14.4px;
 }
 
 .arena-rank-badge {
-  width: 28px;
-  height: 24px;
-  border-radius: 6px;
+  width: 25px;
+  height: 25px;
+  border-radius: 7px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 11.5px;
-  font-weight: 800;
-  background: rgba(255, 255, 255, 0.08);
-  color: #9ea4c4;
+  font-size: 11.8px;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--lb-white) 6%, transparent);
+  color: var(--lb-muted);
   flex-shrink: 0;
 }
 
@@ -1474,36 +1691,42 @@ onBeforeUnmount(() => {
 }
 
 .arena-rank-row__name {
-  font-size: 13.5px;
-  color: #f4f6ff;
+  font-weight: 600;
+  color: var(--lb-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .arena-rank-row__sub {
-  font-size: 11.5px;
-  color: #9ea4c4;
+  font-size: 11.8px;
+  color: var(--lb-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .arena-rank-row__val {
-  font-size: 13px;
+  margin-left: auto;
+  font-size: 13.8px;
+  font-weight: 700;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .arena-val--cyan {
-  color: var(--r-color-brand-primary);
+  color: var(--lb-cyan-light);
 }
 
 .arena-val--magenta {
-  color: var(--r-color-brand-secondary);
+  color: var(--lb-pink-light);
 }
 
 .arena-rank-bar {
   width: 100%;
-  height: 5px;
+  height: 6px;
   border-radius: 999px;
-  background: var(--r-color-surface);
+  background: color-mix(in srgb, var(--lb-white) 7%, transparent);
   overflow: hidden;
 }
 
@@ -1517,42 +1740,49 @@ onBeforeUnmount(() => {
   );
 }
 
-:global(html[data-arena-theme="neon"]) .arena-rank-bar__fill {
-  background: linear-gradient(90deg, #00ffff 0%, #8b00ff 55%, #ff007f 100%);
+:global(html[data-arena-theme="neon"] .arena-rank-bar__fill) {
+  background: linear-gradient(
+    90deg,
+    var(--lb-magenta) 0%,
+    var(--lb-purple) 52%,
+    var(--lb-cyan) 100%
+  );
+  box-shadow: 0 0 8px color-mix(in srgb, var(--lb-cyan) 35%, transparent);
 }
 
 .arena-recent-grid {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 12px;
-}
-
-@media (max-width: 960px) {
-  .arena-recent-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 560px) {
-  .arena-recent-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px;
 }
 
 .arena-recent-card {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  overflow: hidden;
+  border-radius: 13px;
+  background: var(--lb-tile);
+  border: 1px solid color-mix(in srgb, var(--lb-white) 10%, transparent);
   text-decoration: none;
   color: inherit;
+  transition:
+    transform 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+a.arena-recent-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--lb-cyan) 45%, transparent);
+  box-shadow:
+    0 8px 20px color-mix(in srgb, var(--lb-black) 40%, transparent),
+    0 0 12px color-mix(in srgb, var(--lb-cyan) 14%, transparent);
 }
 
 .arena-recent-card__art {
   aspect-ratio: 3 / 4;
-  border-radius: 10px;
   overflow: hidden;
-  background: rgba(14, 12, 26, 0.72);
-  border: 1px solid rgba(0, 255, 255, 0.18);
+  background: var(--lb-shade);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1565,16 +1795,33 @@ onBeforeUnmount(() => {
 }
 
 .arena-recent-card__name {
-  font-size: 12.5px;
+  font-size: 13.6px;
   font-weight: 600;
-  color: #f4f6ff;
-  white-space: nowrap;
+  line-height: 1.25;
+  color: var(--lb-text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+.arena-recent-card__info {
+  padding: 10px;
 }
 
 .arena-recent-card__plat {
-  font-size: 11.5px;
-  color: #9ea4c4;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-top: 5px;
+  font-size: 11.8px;
+  color: var(--lb-muted);
+}
+
+.arena-recent-card__plat span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 </style>

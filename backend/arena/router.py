@@ -3,9 +3,6 @@
 import time
 from typing import Any
 
-from fastapi import APIRouter, File, HTTPException, Request, UploadFile, status
-from fastapi.responses import FileResponse
-
 from arena import ARENA_VERSION
 from arena.presence import PresenceHeartbeatPayload, update_presence
 from arena.rankings_service import get_rankings
@@ -19,6 +16,9 @@ from arena.settings_service import (
     update_arena_settings,
 )
 from arena.status_service import get_status_payload, list_open_netplay_rooms
+from fastapi import APIRouter, File, HTTPException, Request, UploadFile, status
+from fastapi.responses import FileResponse
+
 from decorators.auth import protected_route
 from handler.auth.constants import Scope
 from handler.auth.dependencies import can_access, get_permissions
@@ -28,13 +28,18 @@ from utils import get_version
 router = APIRouter(prefix="/arena", tags=["arena"])
 
 
+def _is_signed_in(request: Request) -> bool:
+    """A real signed-in player: the kiosk guest is an anonymous visitor."""
+    return bool(getattr(request.user, "is_authenticated", False)) and not getattr(
+        request.user, "is_kiosk_guest", False
+    )
+
+
 def _require_status_access(request: Request) -> None:
     config = get_arena_config()
     if config.public_status_enabled:
         return
-    if not getattr(request.user, "is_authenticated", False) or getattr(
-        request.user, "is_kiosk_guest", False
-    ):
+    if not _is_signed_in(request):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Public status dashboard is disabled.",
@@ -137,7 +142,7 @@ async def arena_presence(
 async def arena_status(request: Request) -> dict[str, Any]:
     """Return live status dashboard payload (public if enabled in Arena settings)."""
     _require_status_access(request)
-    return await get_status_payload()
+    return await get_status_payload(signed_in=_is_signed_in(request))
 
 
 @router.get("/rankings")

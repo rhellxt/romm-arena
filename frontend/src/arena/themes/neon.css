@@ -13,6 +13,30 @@ html[data-arena-theme="neon"] .r-auth {
   --arena-glass: rgba(14, 12, 26, 0.72);
   --arena-glass-soft: rgba(14, 12, 26, 0.54);
 
+  /* Lobby palette, the same as the Cartucho 015 Balcão shown inside RomM. */
+  --arena-lobby-glass: rgba(14, 12, 26, 0.07);
+  --arena-lobby-card: rgba(14, 12, 26, 0.72);
+  --arena-lobby-tile: rgba(14, 12, 26, 0.3);
+  --arena-lobby-shade: rgba(10, 8, 22, 1);
+  --arena-green: #22c55e;
+  --arena-gold: #fbbf24;
+  --arena-text: #f4f6ff;
+  --arena-muted: #9ea4c4;
+  --arena-cyan-pale: #a5f3fc;
+  --arena-cyan-light: #8ef9ff;
+  --arena-cyan-sub: #b8ffff;
+  --arena-pink-light: #ff8cc6;
+  --arena-pink-pale: #fbcfe8;
+  --arena-green-light: #86efac;
+  --arena-green-pale: #bbf7d0;
+  --arena-gold-pale: #fde68a;
+  --arena-slate: #cbd5e1;
+  --arena-slate-light: #e2e8f0;
+  --arena-slate-dim: #94a3b8;
+  --arena-heading-dim: #b8bfe0;
+  --arena-purple-soft: #a855f7;
+  --arena-black: #000000;
+
   --r-color-bg: #080711;
   --r-color-canvas-bg-deep: #080711;
   --r-color-bg-elevated: rgba(14, 12, 26, 0.68);
@@ -129,7 +153,9 @@ html[data-arena-theme="neon"].r-dark .r-gc .r-gc__art {
   border-radius: var(--r-cover-radius, var(--r-radius-art)) !important;
 }
 
-html[data-arena-theme="neon"].r-dark .r-gc:not(.r-gc--no-hover):hover .r-gc__art,
+html[data-arena-theme="neon"].r-dark
+  .r-gc:not(.r-gc--no-hover):hover
+  .r-gc__art,
 html[data-arena-theme="neon"].r-dark .r-gc:focus-visible .r-gc__art,
 html[data-arena-theme="neon"].r-dark .r-gc.r-gc--focused .r-gc__art,
 html[data-arena-theme="neon"].r-dark .coll-tile:hover .coll-tile__cover,
@@ -248,7 +274,11 @@ html[data-arena-theme="neon"] .r-auth form button[type="button"]:last-of-type {
 html[data-arena-theme="neon"].r-dark .r-menu__panel {
   background:
     radial-gradient(circle at 12% 0%, rgba(0, 255, 255, 0.11), transparent 48%),
-    radial-gradient(circle at 92% 100%, rgba(255, 0, 127, 0.12), transparent 52%),
+    radial-gradient(
+      circle at 92% 100%,
+      rgba(255, 0, 127, 0.12),
+      transparent 52%
+    ),
     rgba(12, 10, 24, 0.84) !important;
   backdrop-filter: blur(18px) saturate(140%) !important;
   -webkit-backdrop-filter: blur(18px) saturate(140%) !important;

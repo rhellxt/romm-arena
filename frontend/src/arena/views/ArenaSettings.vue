@@ -13,6 +13,7 @@ const instanceTitle = ref(config.value.instance_title);
 const instanceSubtitle = ref(config.value.instance_subtitle);
 const selectedTheme = ref(config.value.theme);
 const publicStatusEnabled = ref(config.value.public_status_enabled);
+const publicRecentGamesEnabled = ref(config.value.public_recent_games_enabled);
 const guideEnabled = ref(config.value.guide_enabled);
 const guideStreamingEnabled = ref(config.value.guide_streaming_enabled);
 const guideStreamingOnDemandEnabled = ref(
@@ -33,6 +34,7 @@ watch(
     instanceSubtitle.value = next.instance_subtitle;
     selectedTheme.value = next.theme;
     publicStatusEnabled.value = next.public_status_enabled;
+    publicRecentGamesEnabled.value = next.public_recent_games_enabled;
     guideEnabled.value = next.guide_enabled;
     guideStreamingEnabled.value = next.guide_streaming_enabled;
     guideStreamingOnDemandEnabled.value = next.guide_streaming_ondemand_enabled;
@@ -54,6 +56,7 @@ async function onSave(): Promise<void> {
       instance_subtitle: instanceSubtitle.value.trim(),
       theme: selectedTheme.value,
       public_status_enabled: publicStatusEnabled.value,
+      public_recent_games_enabled: publicRecentGamesEnabled.value,
       guide_enabled: guideEnabled.value,
       guide_streaming_enabled: guideStreamingEnabled.value,
       guide_streaming_ondemand_enabled: guideStreamingOnDemandEnabled.value,
@@ -257,6 +260,17 @@ async function onRemoveLogo(): Promise<void> {
         </div>
         <RSwitch v-model="publicStatusEnabled" />
       </div>
+      <div class="arena-toggle-row">
+        <div>
+          <div class="arena-field__label">
+            {{ t("arena.settings.publicRecentGamesLabel") }}
+          </div>
+          <p class="arena-field__hint">
+            {{ t("arena.settings.publicRecentGamesHint") }}
+          </p>
+        </div>
+        <RSwitch v-model="publicRecentGamesEnabled" />
+      </div>
     </section>
 
     <section class="arena-card">
@@ -348,7 +362,12 @@ async function onRemoveLogo(): Promise<void> {
     </section>
 
     <div class="arena-settings__actions">
-      <RButton variant="flat" color="primary" :disabled="saving" @click="onSave">
+      <RButton
+        variant="flat"
+        color="primary"
+        :disabled="saving"
+        @click="onSave"
+      >
         {{ saving ? t("arena.settings.saving") : t("arena.settings.save") }}
       </RButton>
     </div>

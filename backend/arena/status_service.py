@@ -146,6 +146,24 @@ def _lookup_rom_meta(
     }
 
 
+def _load_card_covers(rom_ids: set[int]) -> dict[int, str]:
+    """Map each ROM to its large cover URL, or its small one when there is no large one."""
+    if not rom_ids:
+        return {}
+    with sync_session() as session:
+        rows = session.execute(
+            select(Rom.id, Rom.path_cover_l, Rom.path_cover_s).where(
+                Rom.id.in_(rom_ids)
+            )
+        ).all()
+    covers: dict[int, str] = {}
+    for row in rows:
+        url = _cover_url(row.path_cover_l) or _cover_url(row.path_cover_s)
+        if url:
+            covers[int(row.id)] = url
+    return covers
+
+
 def _visible_rom_ids(rom_ids: set[int], can_see_rom: Callable[[Any], bool]) -> set[int]:
     visible: set[int] = set()
     for rom_id in rom_ids:
@@ -220,8 +238,11 @@ async def list_open_netplay_rooms(
     return {"rooms": rooms, "ts": int(time.time())}
 
 
-async def get_status_payload() -> dict[str, Any]:
-    """Assemble live server status, KPIs, players online, netplay rooms, and recent ROMs."""
+async def get_status_payload(signed_in: bool = False) -> dict[str, Any]:
+    """Assemble live server status, KPIs, players online, and recent ROMs.
+
+    Visitors get recent ROMs only when the public Lobby is set to show them.
+    """
     config = get_arena_config()
     library_data, active_games, presence_entries, netplay_map = await asyncio.gather(
         _cached_kpis_and_recent(),
@@ -298,7 +319,6 @@ async def get_status_payload() -> dict[str, Any]:
     playing_lower = {k.lower(): k for k in playing_by_user}
     browsing_lower = {k.lower(): k for k in browsing_by_user}
 
-    netplay_rooms: list[dict[str, Any]] = []
     for session_id, room in netplay_map.items():
         try:
             gid = int(room.get("game_id", 0))
@@ -312,29 +332,6 @@ async def get_status_payload() -> dict[str, Any]:
         room_name = room.get("room_name") or session_id
         max_players = int(room.get("max_players") or 4)
         has_password = bool(room.get("password"))
-        host_name = next(
-            (
-                p.get("player_name", "Host")
-                for p in players.values()
-                if p.get("socketId") == owner_sid
-            ),
-            "Host",
-        )
-        netplay_rooms.append(
-            {
-                "session_id": session_id,
-                "room_name": room_name,
-                "game_id": gid,
-                "rom_name": rom_name,
-                "platform_slug": platform_slug,
-                "platform_name": platform_name,
-                "host_name": host_name,
-                "current_players": len(players),
-                "max_players": max_players,
-                "has_password": has_password,
-            }
-        )
-
         # Attach Netplay badge to matching active players, and surface RomP / Zero-ROM
         # netplay participants who do not send EmulatorJS activity heartbeats.
         for p in players.values():
@@ -373,6 +370,16 @@ async def get_status_payload() -> dict[str, Any]:
             playing_lower[pname.lower()] = pname
 
     avatar_urls = await asyncio.to_thread(_load_user_avatar_urls)
+    # The small cover blurs when stretched over a whole card.
+    card_covers = await asyncio.to_thread(
+        _load_card_covers,
+        {int(p["rom_id"]) for p in playing_by_user.values() if p.get("rom_id")},
+    )
+    for player in playing_by_user.values():
+        if player.get("rom_id"):
+            player["cover_url"] = (
+                card_covers.get(int(player["rom_id"])) or player["cover_url"]
+            )
     for group in (
         playing_by_user.values(),
         listening_by_user.values(),
@@ -395,6 +402,9 @@ async def get_status_payload() -> dict[str, Any]:
         "players_playing": list(playing_by_user.values()),
         "players_listening": list(listening_by_user.values()),
         "players_browsing": list(browsing_by_user.values()),
-        "netplay_rooms": netplay_rooms,
-        "recent_roms": library_data["recent_roms"],
+        "recent_roms": (
+            library_data["recent_roms"]
+            if signed_in or config.public_recent_games_enabled
+            else []
+        ),
     }

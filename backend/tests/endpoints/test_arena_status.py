@@ -3,6 +3,7 @@
 from typing import Any
 
 import pytest
+from arena.settings_service import ArenaSettingsUpdate, update_arena_settings
 
 from handler.database import db_user_handler
 
@@ -57,3 +58,22 @@ def test_no_avatar_url_without_an_avatar(client, admin_user, online):
     online.return_value = [_presence(admin_user, "playing")]
 
     assert _avatar_urls(client)[admin_user.username] is None
+
+
+@pytest.mark.parametrize("enabled", [True, False])
+@pytest.mark.parametrize("signed_in", [True, False])
+def test_recent_games_hide_only_from_visitors(
+    client, admin_user, access_token, online, mocker, enabled, signed_in
+):
+    recent = [{"id": 1, "name": "ActRaiser", "platform_slug": "snes"}]
+    mocker.patch(
+        "arena.status_service._cached_kpis_and_recent",
+        return_value={"kpis": {}, "recent_roms": recent},
+    )
+    update_arena_settings(ArenaSettingsUpdate(public_recent_games_enabled=enabled))
+    headers = {"Authorization": f"Bearer {access_token}"} if signed_in else {}
+
+    body = client.get(STATUS_URL, headers=headers).json()
+    update_arena_settings(ArenaSettingsUpdate(public_recent_games_enabled=True))
+
+    assert body["recent_roms"] == (recent if enabled or signed_in else [])
