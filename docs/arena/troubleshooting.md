@@ -63,5 +63,5 @@ Checked on 2026-12-23:
   `AuthLayout`, `router` and `usePageTitle` tests (8) don't know the Arena tabs, routes or store;
   the 5 `RDateField` tests depend on the machine's time zone. mypy flags `rankings_service.py:106`
   and `netplay_auth.py:78`. The app works; the tests need Arena-aware mocks.
-- **No Arena release yet.** The version is still `0.1.0-dev` and no `v*` tag exists; the image is
+- **No Arena release yet.** The version is `0.2.0-dev` and no `v*` tag exists; the image is
   `latest`/`main`.

@@ -16,7 +16,7 @@ H.264 video and Opus audio; the Guests only watch and send their controls.
   base tag `5.5.2`), as the `upstream` remote.
 - Sibling project: `rhellxt/RomP-Netplay`, which shares the Netplay protocol (see
   [Invariants](#invariants)).
-- Version: `ARENA_VERSION` (currently `0.1.0-dev`), see [docs/arena/development.md](docs/arena/development.md#version).
+- Version: `ARENA_VERSION` (currently `0.2.0-dev`), see [docs/arena/development.md](docs/arena/development.md#version).
 - Status: active prototype. License: AGPL-3.0-only, like upstream.
 
 ## Upstream rules
@@ -145,7 +145,8 @@ something fixed after checking it; until then, write what is still missing.
 
 1. **With each change**, add a line under _Unreleased_: the area in bold, then what changed in plain
    words. Related commits share one line.
-2. **When raising `ARENA_VERSION`**, turn _Unreleased_ into a section for that version with the date
+2. **Each batch pushed to `main` raises `ARENA_VERSION`**, without asking: minor for features,
+   patch for fixes only, keeping `-dev` until a release is asked for. Then turn _Unreleased_ into a section for that version with the date
    and a one-line summary, add the commit links, add its row to the table and leave a new, empty
    _Unreleased_.
 3. **When the image is published** (a `v*` tag), set its status in the table.
