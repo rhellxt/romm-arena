@@ -15,13 +15,18 @@ from arena.settings_service import (
     save_arena_logo,
     update_arena_settings,
 )
-from arena.status_service import get_status_payload, list_open_netplay_rooms
-from fastapi import APIRouter, File, HTTPException, Request, UploadFile, status
+from arena.status_service import (
+    get_lobby_avatar,
+    get_status_payload,
+    list_open_netplay_rooms,
+)
+from fastapi import APIRouter, File, HTTPException, Path, Request, UploadFile, status
 from fastapi.responses import FileResponse
 
 from decorators.auth import protected_route
 from handler.auth.constants import Scope
 from handler.auth.dependencies import can_access, get_permissions
+from handler.filesystem.assets_handler import build_asset_file_response
 from models.permission import PermAction, PermEntity
 from utils import get_version
 
@@ -143,6 +148,31 @@ async def arena_status(request: Request) -> dict[str, Any]:
     """Return live status dashboard payload (public if enabled in Arena settings)."""
     _require_status_access(request)
     return await get_status_payload(signed_in=_is_signed_in(request))
+
+
+@router.get(
+    "/avatars/{user_id}",
+    responses={
+        status.HTTP_401_UNAUTHORIZED: {
+            "description": "The Lobby is closed to visitors and the caller is one."
+        },
+        status.HTTP_404_NOT_FOUND: {
+            "description": "No avatar, or a visitor asked for someone the Lobby doesn't list."
+        },
+    },
+)
+async def arena_avatar(
+    request: Request,
+    user_id: int = Path(description="The ID of the user.", ge=1),
+) -> FileResponse:
+    """Serve a player's avatar to the Lobby, open to visitors when the Lobby is."""
+    _require_status_access(request)
+    path = await get_lobby_avatar(user_id, signed_in=_is_signed_in(request))
+    if path is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Avatar not found"
+        )
+    return build_asset_file_response(path)
 
 
 @router.get("/rankings")

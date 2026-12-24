@@ -1,11 +1,14 @@
-"""The Lobby shows each online player's avatar through upstream's avatar endpoint."""
+"""The Lobby shows each online player's avatar, to visitors too."""
 
+from pathlib import Path
 from typing import Any
 
 import pytest
 from arena.settings_service import ArenaSettingsUpdate, update_arena_settings
+from tests.auth_helpers import user_headers
 
 from handler.database import db_user_handler
+from handler.filesystem import fs_asset_handler
 
 STATUS_URL = "/api/arena/status"
 
@@ -51,7 +54,7 @@ def test_uses_the_avatar_endpoint(client, admin_user, online, state):
     url = _avatar_urls(client)[user.username]
 
     assert url is not None
-    assert url.startswith(f"/api/users/{user.id}/avatar?ts=")
+    assert url.startswith(f"/api/arena/avatars/{user.id}?ts=")
 
 
 def test_no_avatar_url_without_an_avatar(client, admin_user, online):
@@ -77,3 +80,74 @@ def test_recent_games_hide_only_from_visitors(
     update_arena_settings(ArenaSettingsUpdate(public_recent_games_enabled=True))
 
     assert body["recent_roms"] == (recent if enabled or signed_in else [])
+
+
+@pytest.fixture
+def avatar_user(admin_user, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(fs_asset_handler, "base_path", tmp_path.resolve())
+    avatar_dir = fs_asset_handler.build_avatar_path(user=admin_user)
+    avatar = tmp_path / avatar_dir / "avatar.png"
+    avatar.parent.mkdir(parents=True)
+    avatar.write_bytes(b"png")
+    return db_user_handler.update_user(
+        admin_user.id, {"avatar_path": f"{avatar_dir}/avatar.png"}
+    )
+
+
+def _avatar(client, user, headers=None):
+    return client.get(f"/api/arena/avatars/{user.id}", headers=headers or {})
+
+
+def test_visitors_see_the_avatar_of_someone_online(client, avatar_user, online):
+    online.return_value = [_presence(avatar_user, "browsing")]
+
+    resp = _avatar(client, avatar_user)
+
+    assert resp.status_code == 200
+    assert resp.content == b"png"
+
+
+def test_visitors_cannot_see_the_avatar_of_someone_offline(client, avatar_user, online):
+    assert _avatar(client, avatar_user).status_code == 404
+
+
+def test_players_see_any_avatar(client, avatar_user, viewer_user, online):
+    assert _avatar(client, avatar_user, user_headers(viewer_user)).status_code == 200
+
+
+def test_a_closed_lobby_hides_avatars_from_visitors(client, avatar_user, online):
+    online.return_value = [_presence(avatar_user, "browsing")]
+    update_arena_settings(ArenaSettingsUpdate(public_status_enabled=False))
+    try:
+        assert _avatar(client, avatar_user).status_code == 401
+    finally:
+        update_arena_settings(ArenaSettingsUpdate(public_status_enabled=True))
+
+
+def test_no_avatar_is_a_404(client, admin_user, online):
+    online.return_value = [_presence(admin_user, "browsing")]
+
+    assert _avatar(client, admin_user).status_code == 404
+
+
+@pytest.mark.parametrize("order", [("browsing", "playing"), ("playing", "browsing")])
+def test_a_player_with_two_tabs_shows_once(client, admin_user, online, order):
+    online.return_value = [_presence(admin_user, state) for state in order]
+
+    body = client.get(STATUS_URL).json()
+
+    assert [p["username"] for p in body["players_playing"]] == [admin_user.username]
+    assert body["players_browsing"] == []
+    assert body["players_listening"] == []
+
+
+def test_listening_and_browsing_tabs_show_once(client, admin_user, online):
+    online.return_value = [
+        _presence(admin_user, "browsing"),
+        _presence(admin_user, "listening"),
+    ]
+
+    body = client.get(STATUS_URL).json()
+
+    assert [p["username"] for p in body["players_listening"]] == [admin_user.username]
+    assert body["players_browsing"] == []

@@ -6,6 +6,7 @@ import asyncio
 import time
 from collections.abc import Callable
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Final
 
 from arena.presence import list_presence_entries
@@ -15,6 +16,7 @@ from sqlalchemy import desc, func, select
 from handler.activity_handler import activity_handler
 from handler.database import db_rom_handler
 from handler.database.base_handler import sync_session
+from handler.filesystem import fs_asset_handler
 from handler.netplay_handler import netplay_handler
 from models.assets import Save, State
 from models.platform import Platform
@@ -37,7 +39,7 @@ def _cover_url(path: str | None) -> str | None:
 
 
 def _load_user_avatar_urls() -> dict[str, str]:
-    """Map each lowercase username with an avatar to upstream's avatar endpoint URL."""
+    """Map each lowercase username with an avatar to the Lobby's avatar endpoint URL."""
     with sync_session() as session:
         rows = session.execute(
             select(User.id, User.username, User.updated_at).where(
@@ -47,7 +49,7 @@ def _load_user_avatar_urls() -> dict[str, str]:
     # The ts query busts the browser cache when the user uploads a new avatar.
     return {
         str(row.username).lower(): (
-            f"/api/users/{row.id}/avatar"
+            f"/api/arena/avatars/{row.id}"
             f"?ts={int(row.updated_at.timestamp()) if row.updated_at else 0}"
         )
         for row in rows
@@ -238,6 +240,54 @@ async def list_open_netplay_rooms(
     return {"rooms": rooms, "ts": int(time.time())}
 
 
+async def lobby_usernames() -> set[str]:
+    """Lowercase names of everyone the Lobby lists right now."""
+    active_games, presence_entries, netplay_map = await asyncio.gather(
+        activity_handler.get_all_active(),
+        list_presence_entries(),
+        netplay_handler.get_all(),
+    )
+    names = [str(e.get("username") or "") for e in active_games]
+    names += [str(e.get("username") or "") for e in presence_entries]
+    for room in netplay_map.values():
+        names += [
+            str(p.get("player_name") or "")
+            for p in (room.get("players") or {}).values()
+        ]
+    return {n.strip().lower() for n in names if n.strip()}
+
+
+def _avatar_file(user_id: int) -> tuple[str, Path] | None:
+    with sync_session() as session:
+        row = session.execute(
+            select(User.username, User.avatar_path).where(User.id == user_id)
+        ).first()
+    if row is None or not row.avatar_path:
+        return None
+    try:
+        path = fs_asset_handler.validate_path(row.avatar_path)
+    except ValueError:
+        return None
+    if not path.is_file():
+        return None
+    return str(row.username), path
+
+
+async def get_lobby_avatar(user_id: int, signed_in: bool) -> Path | None:
+    """A user's avatar file, if the caller may see it in the Lobby.
+
+    Players see every avatar, like upstream's endpoint. Visitors see only the
+    avatars of people the Lobby lists right now.
+    """
+    found = await asyncio.to_thread(_avatar_file, user_id)
+    if found is None:
+        return None
+    username, path = found
+    if not signed_in and username.lower() not in await lobby_usernames():
+        return None
+    return path
+
+
 async def get_status_payload(signed_in: bool = False) -> dict[str, Any]:
     """Assemble live server status, KPIs, players online, and recent ROMs.
 
@@ -294,7 +344,7 @@ async def get_status_payload(signed_in: bool = False) -> dict[str, Any]:
                 "platform_name": entry.get("platform_name") or "",
                 "cover_url": None,
                 "device_type": "web",
-                "started_at": entry.get("updated_at"),
+                "started_at": entry.get("started_at") or entry.get("updated_at"),
             }
         elif username not in listening_by_user:
             browsing_by_user[username] = {
@@ -302,7 +352,11 @@ async def get_status_payload(signed_in: bool = False) -> dict[str, Any]:
                 "avatar_url": None,
             }
 
-    # Drop anyone promoted to listening from browsing.
+    # One card per person, whatever order their tabs came in: playing beats
+    # listening, which beats browsing.
+    for username in playing_by_user:
+        listening_by_user.pop(username, None)
+        browsing_by_user.pop(username, None)
     for username in listening_by_user:
         browsing_by_user.pop(username, None)
 
