@@ -15,7 +15,8 @@ const copied = ref(false);
 const serverOrigin = computed(() => window.location.origin);
 
 const showStreaming = computed(
-  () => config.value.streaming_configured && config.value.guide_streaming_enabled,
+  () =>
+    config.value.streaming_configured && config.value.guide_streaming_enabled,
 );
 const showOnDemandNote = computed(
   () => showStreaming.value && config.value.guide_streaming_ondemand_enabled,
@@ -79,7 +80,11 @@ watch([loaded, () => config.value.guide_enabled], redirectIfDisabled);
     <!-- Intro Card -->
     <section class="arena-guide-box r-card-fade" style="--card-fade-i: 0">
       <h2 class="arena-guide-box__title">
-        <RIcon icon="mdi-controller" :size="20" class="arena-guide-icon--cyan" />
+        <RIcon
+          icon="mdi-controller"
+          :size="20"
+          class="arena-guide-icon--cyan"
+        />
         {{ t("arena.guide.introTitle", { name: config.instance_title }) }}
       </h2>
       <template v-if="customIntroParagraphs.length">
@@ -106,9 +111,16 @@ watch([loaded, () => config.value.guide_enabled], redirectIfDisabled);
     </section>
 
     <!-- Play Methods Card -->
-    <section class="arena-guide-box arena-guide-box--magenta r-card-fade" style="--card-fade-i: 1">
+    <section
+      class="arena-guide-box arena-guide-box--magenta r-card-fade"
+      style="--card-fade-i: 1"
+    >
       <h2 class="arena-guide-box__title">
-        <RIcon icon="mdi-lightning-bolt" :size="20" class="arena-guide-icon--gold" />
+        <RIcon
+          icon="mdi-lightning-bolt"
+          :size="20"
+          class="arena-guide-icon--gold"
+        />
         {{
           showStreaming
             ? t("arena.guide.howTitle")
@@ -124,7 +136,10 @@ watch([loaded, () => config.value.guide_enabled], redirectIfDisabled);
       </p>
 
       <div class="arena-methods-grid">
-        <article class="arena-method-card arena-method-card--magenta r-card-fade" style="--card-fade-i: 1">
+        <article
+          class="arena-method-card arena-method-card--magenta r-card-fade"
+          style="--card-fade-i: 1"
+        >
           <span class="arena-method-badge arena-method-badge--magenta">
             {{ t("arena.guide.ejs.badge") }}
           </span>
@@ -189,7 +204,11 @@ watch([loaded, () => config.value.guide_enabled], redirectIfDisabled);
         {{ t("arena.guide.rompTutorial.title") }}
       </h2>
       <p class="arena-guide-box__p">
-        {{ t("arena.guide.rompTutorial.subtitle", { name: config.instance_title }) }}
+        {{
+          t("arena.guide.rompTutorial.subtitle", {
+            name: config.instance_title,
+          })
+        }}
       </p>
 
       <div class="arena-copy-bar">
@@ -216,12 +235,12 @@ watch([loaded, () => config.value.guide_enabled], redirectIfDisabled);
             <p>
               {{ t("arena.guide.rompTutorial.step1Text") }}
               <a
-                href="https://github.com/RompEmu/RomP/releases"
+                href="https://github.com/rhellxt/RomP-Netplay/releases"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="arena-guide-link"
               >
-                github.com/RompEmu/RomP/releases
+                github.com/rhellxt/RomP-Netplay/releases
               </a>
             </p>
             <div class="arena-os-grid">
@@ -270,7 +289,10 @@ watch([loaded, () => config.value.guide_enabled], redirectIfDisabled);
     </section>
 
     <!-- RetroAchievements -->
-    <section class="arena-guide-box arena-guide-box--magenta r-card-fade" style="--card-fade-i: 3">
+    <section
+      class="arena-guide-box arena-guide-box--magenta r-card-fade"
+      style="--card-fade-i: 3"
+    >
       <h2 class="arena-guide-box__title">
         <RIcon icon="mdi-trophy" :size="20" class="arena-guide-icon--gold" />
         {{ t("arena.guide.ra.title") }}
@@ -364,7 +386,8 @@ watch([loaded, () => config.value.guide_enabled], redirectIfDisabled);
   width: 100%;
   max-width: 1040px;
   margin: 0 auto;
-  padding: calc(var(--r-nav-h) + 24px) 20px 64px;
+  /* AppLayout already keeps the nav bar's height free above the page. */
+  padding: 24px 20px 64px;
   display: flex;
   flex-direction: column;
   gap: 20px;
