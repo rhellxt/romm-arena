@@ -5,4 +5,4 @@ real-time presence, streaming healthchecks) live under this package to keep
 diffs against upstream RomM minimal and easy to rebase.
 """
 
-ARENA_VERSION = "0.4.0"
+ARENA_VERSION = "0.4.2"

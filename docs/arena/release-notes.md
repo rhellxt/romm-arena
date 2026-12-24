@@ -7,6 +7,7 @@ it up to date are in [GEMINI.md](../../GEMINI.md#release-notes-automatic).
 | Version                   | Date             | Status                      |
 | ------------------------- | ---------------- | --------------------------- |
 | [Unreleased](#unreleased) |                  | In progress                 |
+| [0.4.2](#042)             | 2026-12-24       | Image `0.4.2`, tag `v0.4.2` |
 | [0.4.0](#040)             | 2026-12-24       | Image `0.4.0`, tag `v0.4.0` |
 | [0.3.0-dev](#030-dev)     | 2026-12-24       | Image `latest` only, no tag |
 | [0.2.0-dev](#020-dev)     | 2026-12-23       | Image `latest` only, no tag |
@@ -14,12 +15,17 @@ it up to date are in [GEMINI.md](../../GEMINI.md#release-notes-automatic).
 
 ## Unreleased
 
+## 0.4.2
+
+2026-12-24. A choice of how many recent games the Lobby lists, and a fuller Netplay stats card.
+
 - **Lobby, recently added games:** admins choose how many of the newest games the Lobby lists (7,
   14, 21 or 28) in a box beside the recent games switch in the Arena settings. The default goes from
-  8 to 28.
+  8 to 28 ([`cc622e0`](https://github.com/rhellxt/romm-arena/commit/cc622e0)).
 - **Netplay stats:** the browser Guest's Stats card has five lines instead of one: resolution and
   fps; ping and bitrate; codecs and packets lost; connection state, protocol and candidate type
-  (`relay (TURN)` through coturn); and the Host's encoder.
+  (`relay (TURN)` through coturn); and the Host's encoder ([`3955793`](https://github.com/rhellxt/romm-arena/commit/3955793)).
+- **Versioning:** each pushed batch is now a tagged release, one patch number per change commit.
 
 ## 0.4.0
 
