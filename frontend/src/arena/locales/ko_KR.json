@@ -135,6 +135,7 @@
     "wrongPassword": "비밀번호가 틀렸거나 참가가 거부되었습니다.",
     "leave": "나가기",
     "stats": "통계",
+    "statsLoss": "손실",
     "chat": "채팅",
     "voice": "음성",
     "micOn": "마이크 켜짐",

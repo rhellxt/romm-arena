@@ -135,6 +135,7 @@
     "wrongPassword": "密碼錯誤或加入遭拒。",
     "leave": "離開",
     "stats": "統計",
+    "statsLoss": "丟包",
     "chat": "聊天",
     "voice": "語音",
     "micOn": "麥克風已開啟",

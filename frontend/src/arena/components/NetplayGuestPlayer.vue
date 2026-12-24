@@ -124,7 +124,7 @@ const volume = ref(0.2);
 const muted = ref(false);
 
 const showStats = ref(false);
-const statsText = ref("");
+const statsLines = ref<string[]>([]);
 
 const showChat = ref(false);
 const chatInput = ref("");
@@ -623,23 +623,47 @@ async function pollStats() {
   try {
     const report = await pc.getStats();
     let fps = 0;
-    let width = 0;
-    let height = 0;
+    let width = videoRef.value?.videoWidth || 0;
+    let height = videoRef.value?.videoHeight || 0;
     let bytes = 0;
-    let rttMs = 0;
+    let lost = 0;
+    let rttMs = -1;
+    let videoCodec = "";
+    let audioCodec = "";
+    let protocol = "";
     let candType = "";
+    const codecs = new Map<string, string>();
+    report.forEach((s) => {
+      if (s.type === "codec") codecs.set(s.id, s.mimeType || "");
+    });
     report.forEach((s) => {
       if (s.type === "inbound-rtp" && s.kind === "video") {
         fps = Math.round(s.framesPerSecond || 0);
-        width = s.frameWidth || 0;
-        height = s.frameHeight || 0;
+        if (s.frameWidth) width = s.frameWidth;
+        if (s.frameHeight) height = s.frameHeight;
         bytes = s.bytesReceived || 0;
-      } else if (s.type === "candidate-pair" && s.state === "succeeded") {
-        rttMs = Math.round((s.currentRoundTripTime || 0) * 1000);
+        lost = s.packetsLost || 0;
+        videoCodec = (codecs.get(s.codecId) || "").replace(/^video\//i, "");
+      } else if (s.type === "inbound-rtp" && s.kind === "audio") {
+        audioCodec = (codecs.get(s.codecId) || "").replace(/^audio\//i, "");
+      } else if (
+        s.type === "candidate-pair" &&
+        (s.state === "succeeded" || s.nominated)
+      ) {
+        if (typeof s.currentRoundTripTime === "number") {
+          rttMs = Math.round(s.currentRoundTripTime * 1000);
+        }
+        const local = s.localCandidateId
+          ? report.get(s.localCandidateId)
+          : null;
         const remote = s.remoteCandidateId
           ? report.get(s.remoteCandidateId)
           : null;
-        if (remote?.candidateType) candType = String(remote.candidateType);
+        if (local) {
+          protocol = String(local.protocol || "").toUpperCase();
+          candType = String(local.candidateType || "");
+        }
+        if (remote?.candidateType === "relay") candType = "relay (TURN)";
       }
     });
     const now = performance.now();
@@ -652,8 +676,17 @@ async function pollStats() {
     prevBytesReceived = bytes;
     prevStatsTs = now;
     const res = width && height ? `${width}x${height}` : "-";
-    const enc = hostEncoder ? ` · ${hostEncoder}` : "";
-    statsText.value = `P${playerIndex + 1} · ${res} · ${fps} fps · ${kbps} kbps · RTT ${rttMs}ms${candType ? ` · ${candType}` : ""}${enc}`;
+    const ping = rttMs >= 0 ? `${rttMs} ms` : "-";
+    const codec = `${videoCodec || "H264"}${audioCodec ? ` + ${audioCodec}` : ""}`;
+    const route = `${protocol ? ` · ${protocol}` : ""}${candType ? ` (${candType})` : ""}`;
+    const lines = [
+      `P${playerIndex + 1} · ${res} · ${fps} fps`,
+      `Ping: ${ping} · Bitrate: ${kbps} kbps`,
+      `Codec: ${codec} · ${t("arena.netplay.statsLoss")}: ${lost} pkt`,
+      `WebRTC: ${pc.connectionState}${route}`,
+    ];
+    if (hostEncoder) lines.push(`Host: ${hostEncoder}`);
+    statsLines.value = lines;
   } catch {
     // Ignore transient getStats failures.
   }
@@ -769,6 +802,7 @@ function cleanupSession() {
   remoteDescSet = false;
   prevBytesReceived = 0;
   prevStatsTs = 0;
+  statsLines.value = [];
 }
 
 async function startSession(session: ActiveNetplaySession) {
@@ -1226,8 +1260,8 @@ onBeforeUnmount(() => {
 
         <!-- Unified top-left HUD column: Stats -> Voice Speakers -> Chat Toasts -->
         <div class="arena-npp-hud-col">
-          <div v-if="showStats && statsText" class="arena-npp-stats">
-            {{ statsText }}
+          <div v-if="showStats && statsLines.length" class="arena-npp-stats">
+            <div v-for="(line, i) in statsLines" :key="i">{{ line }}</div>
           </div>
 
           <div v-if="activeSpeakers.length" class="arena-npp-speakers">
@@ -1731,13 +1765,18 @@ onBeforeUnmount(() => {
 }
 
 .arena-npp-stats {
-  padding: 4px 10px;
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.72);
-  border: 1px solid rgba(132, 204, 22, 0.35);
-  font-family: monospace;
-  font-size: 0.76rem;
-  color: #d9f99d;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--r-color-overlay-scrim-strong);
+  border: 1px solid color-mix(in srgb, var(--r-color-info) 35%, transparent);
+  color: var(--r-color-overlay-fg);
+  font:
+    600 0.76rem/1.5 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  white-space: nowrap;
+  backdrop-filter: blur(6px);
 }
 
 .arena-npp-speakers {

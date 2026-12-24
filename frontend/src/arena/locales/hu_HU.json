@@ -135,6 +135,7 @@
     "wrongPassword": "Hibás jelszó vagy elutasított csatlakozás.",
     "leave": "Kilépés",
     "stats": "Statisztika",
+    "statsLoss": "Veszteség",
     "chat": "Csevegés",
     "voice": "Hang",
     "micOn": "Mikrofon be",

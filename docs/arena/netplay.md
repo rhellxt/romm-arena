@@ -80,6 +80,9 @@ The indices are those of RomP's table (0 to 15 libretro buttons, 16 to 23 analog
 - **Voice**: the browser uses a second audio transceiver (`romp-voice`), set to `sendrecv` before the
   answer, and swaps the microphone track in and out. Microphone selector, gain and noise gate are
   local.
+- **Stats** (the HUD's Stats button) reads `getStats()` every second: resolution and fps; ping and
+  bitrate; video and audio codecs and packets lost; connection state, protocol and candidate type
+  (`relay (TURN)` when the coturn relays it); and the Host's encoder from `host-info`.
 - **Chat** goes through RomM (`data-message` with `chat-message`), with `P1` to `P4` tags.
 
 ## Controls

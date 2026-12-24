@@ -135,6 +135,7 @@
     "wrongPassword": "パスワードが違うか、参加が拒否されました。",
     "leave": "退出",
     "stats": "統計",
+    "statsLoss": "損失",
     "chat": "チャット",
     "voice": "ボイス",
     "micOn": "マイクオン",

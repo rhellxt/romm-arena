@@ -17,6 +17,9 @@ it up to date are in [GEMINI.md](../../GEMINI.md#release-notes-automatic).
 - **Lobby, recently added games:** admins choose how many of the newest games the Lobby lists (7,
   14, 21 or 28) in a box beside the recent games switch in the Arena settings. The default goes from
   8 to 28.
+- **Netplay stats:** the browser Guest's Stats card has five lines instead of one: resolution and
+  fps; ping and bitrate; codecs and packets lost; connection state, protocol and candidate type
+  (`relay (TURN)` through coturn); and the Host's encoder.
 
 ## 0.4.0
 

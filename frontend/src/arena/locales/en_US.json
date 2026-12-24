@@ -135,6 +135,7 @@
     "wrongPassword": "Wrong password or join rejected.",
     "leave": "Leave",
     "stats": "Stats",
+    "statsLoss": "Loss",
     "chat": "Chat",
     "voice": "Voice",
     "micOn": "Mic on",

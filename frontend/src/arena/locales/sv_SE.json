@@ -135,6 +135,7 @@
     "wrongPassword": "Fel lösenord eller så nekades anslutningen.",
     "leave": "Lämna",
     "stats": "Statistik",
+    "statsLoss": "Förlust",
     "chat": "Chatt",
     "voice": "Röst",
     "micOn": "Mikrofon på",

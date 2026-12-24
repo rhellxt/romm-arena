@@ -135,6 +135,7 @@
     "wrongPassword": "Špatné heslo nebo bylo připojení odmítnuto.",
     "leave": "Odejít",
     "stats": "Statistiky",
+    "statsLoss": "Ztráta",
     "chat": "Chat",
     "voice": "Hlas",
     "micOn": "Mikrofon zapnutý",
