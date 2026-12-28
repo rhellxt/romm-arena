@@ -7,6 +7,7 @@ it up to date are in [GEMINI.md](../../GEMINI.md#release-notes-automatic).
 | Version                   | Date             | Status                      |
 | ------------------------- | ---------------- | --------------------------- |
 | [Unreleased](#unreleased) |                  | In progress                 |
+| [0.4.3](#043)             | 2026-12-28       | Image `0.4.3`, tag `v0.4.3` |
 | [0.4.2](#042)             | 2026-12-24       | Image `0.4.2`, tag `v0.4.2` |
 | [0.4.0](#040)             | 2026-12-24       | Image `0.4.0`, tag `v0.4.0` |
 | [0.3.0-dev](#030-dev)     | 2026-12-24       | Image `latest` only, no tag |
@@ -14,6 +15,14 @@ it up to date are in [GEMINI.md](../../GEMINI.md#release-notes-automatic).
 | [0.1.0-dev](#010-dev)     | 2026-12-20 to 21 | Image `latest` only, no tag |
 
 ## Unreleased
+
+## 0.4.3
+
+2026-12-28. Daily rankings reset at the server's local midnight instead of UTC midnight.
+
+- **Lobby, rankings:** daily, weekly and monthly rankings now group play minutes by the server's
+  local date (following `TZ`) instead of UTC, so the daily reset happens at local midnight rather
+  than UTC midnight ([`4938d76`](https://github.com/rhellxt/romm-arena/commit/4938d76)).
 
 ## 0.4.2
 

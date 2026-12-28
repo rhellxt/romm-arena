@@ -102,7 +102,7 @@ existing ones.
 3. Every 60 s the collector adds one minute to `arena_play_minutes` for each user and ROM being
    played, from upstream's game activity and from presence in `playing` (the browser Netplay Guest).
    A user playing one ROM in both counts once; if presence can't be read, activity still counts.
-4. `GET /rankings` adds those minutes up per day, week and month (top 10, plus the caller's position).
+4. `GET /rankings` adds those minutes up per day, week and month in the server's local timezone (`TZ`) (top 10, plus the caller's position).
 
 ## Frontend (`frontend/src/arena/`)
 
