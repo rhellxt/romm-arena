@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Mapping, Sequence
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Final
 
 from arena.db import arena_play_minutes_table, ensure_arena_tables
@@ -22,8 +22,13 @@ COLLECTOR_LOCK_TTL_SECONDS: Final[int] = 55
 TOP_LIMIT: Final[int] = 10
 
 
+def _local_today() -> date:
+    """Return today's date in the server's local timezone (follows TZ)."""
+    return datetime.now().astimezone().date()
+
+
 def _today_bucket() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    return _local_today().strftime("%Y-%m-%d")
 
 
 def _record_minutes_sync(entries: Sequence[Mapping[str, Any]]) -> None:
@@ -183,10 +188,10 @@ def _query_period(since_date: str) -> dict[str, list[dict[str, Any]]]:
 def get_rankings(username: str | None = None) -> dict[str, Any]:
     """Return daily, weekly, and monthly rankings plus optional user lifetime total."""
     ensure_arena_tables()
-    now = datetime.now(timezone.utc)
-    daily_since = now.strftime("%Y-%m-%d")
-    weekly_since = (now - timedelta(days=6)).strftime("%Y-%m-%d")
-    monthly_since = (now - timedelta(days=29)).strftime("%Y-%m-%d")
+    today = _local_today()
+    daily_since = today.strftime("%Y-%m-%d")
+    weekly_since = (today - timedelta(days=6)).strftime("%Y-%m-%d")
+    monthly_since = (today - timedelta(days=29)).strftime("%Y-%m-%d")
 
     user_total_minutes: int | None = None
     if username:

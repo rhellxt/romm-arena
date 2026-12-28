@@ -118,3 +118,28 @@ async def test_the_collector_skips_browsing(client, admin_user):
     await collect_active_minutes_once()
 
     assert _minutes(client, admin_user) == 0
+
+
+async def test_rankings_day_follows_local_timezone(client, admin_user, mocker):
+    # 22:00 UTC-3 is already the next day in UTC, but must stay in the local day.
+    brt = timezone(timedelta(hours=-3))
+    local_late_evening = datetime(2026, 12, 28, 22, 0, tzinfo=brt)
+    mock_dt = mocker.patch("arena.rankings_service.datetime")
+    mock_dt.now.side_effect = lambda tz=None: (
+        local_late_evening.astimezone(tz) if tz else local_late_evening
+    )
+
+    _netplay_beat(client, admin_user)
+    await collect_active_minutes_once()
+
+    with sync_session() as session:
+        buckets = [
+            row[0]
+            for row in session.execute(
+                arena_play_minutes_table.select().with_only_columns(
+                    arena_play_minutes_table.c.bucket_date
+                )
+            ).all()
+        ]
+    assert buckets == ["2026-12-28"]
+    assert _minutes(client, admin_user) == 1
