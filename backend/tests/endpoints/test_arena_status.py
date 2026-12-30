@@ -4,11 +4,15 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from arena import status_service
 from arena.settings_service import ArenaSettingsUpdate, update_arena_settings
 from tests.auth_helpers import user_headers
+from tests.factories import make_rom
 
 from handler.database import db_user_handler
+from handler.database.base_handler import sync_session
 from handler.filesystem import fs_asset_handler
+from models.rom import RomSiblingGroup
 
 STATUS_URL = "/api/arena/status"
 
@@ -178,3 +182,48 @@ def test_listening_and_browsing_tabs_show_once(client, admin_user, online):
 
     assert [p["username"] for p in body["players_listening"]] == [admin_user.username]
     assert body["players_browsing"] == []
+
+
+def test_recent_games_collapse_sibling_versions(platform):
+    original = make_rom(platform, "Conker's Bad Fur Day (USA)", igdb_id=1234)
+    translated = make_rom(platform, "Conker's Bad Fur Day (PT-BR)", igdb_id=1234)
+    standalone = make_rom(platform, "Super Mario 64")
+
+    with sync_session() as session:
+        session.add_all(
+            [
+                RomSiblingGroup(rom_id=original.id, group_id=original.id),
+                RomSiblingGroup(rom_id=translated.id, group_id=original.id),
+            ]
+        )
+        session.commit()
+
+    recent = status_service._query_kpis_and_recent()["recent_roms"]
+    ids = [item["id"] for item in recent]
+
+    assert standalone.id in ids
+    assert translated.id in ids
+    assert original.id not in ids
+
+
+def test_recent_games_fetch_more_batches_when_siblings_fill_the_first(
+    platform, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(status_service, "RECENT_ROMS_BATCH_SIZE", 2)
+    older_standalone = make_rom(platform, "Wave Race 64")
+    v1 = make_rom(platform, "Conker's Bad Fur Day (USA)")
+    v2 = make_rom(platform, "Conker's Bad Fur Day (Europe)")
+    v3 = make_rom(platform, "Conker's Bad Fur Day (PT-BR)")
+
+    with sync_session() as session:
+        session.add_all(
+            [
+                RomSiblingGroup(rom_id=v1.id, group_id=v1.id),
+                RomSiblingGroup(rom_id=v2.id, group_id=v1.id),
+                RomSiblingGroup(rom_id=v3.id, group_id=v1.id),
+            ]
+        )
+        session.commit()
+        recent = status_service._query_recent_roms(session, limit=2)
+
+    assert [item["id"] for item in recent] == [v3.id, older_standalone.id]

@@ -20,11 +20,13 @@ from handler.filesystem import fs_asset_handler
 from handler.netplay_handler import netplay_handler
 from models.assets import Save, State
 from models.platform import Platform
-from models.rom import Rom
+from models.rom import Rom, RomSiblingGroup
 from models.user import User
 
 SERVER_STARTED_AT: Final[datetime] = datetime.now(timezone.utc)
 KPI_CACHE_TTL_SECONDS: Final[float] = 15.0
+RECENT_ROMS_BATCH_SIZE: Final[int] = max(max(RECENT_GAMES_COUNTS) * 4, 100)
+RECENT_ROMS_MAX_BATCHES: Final[int] = 20
 
 _kpi_cache: tuple[float, dict[str, Any]] | None = None
 
@@ -69,32 +71,7 @@ def _query_kpis_and_recent() -> dict[str, Any]:
             select(func.count(User.id)).where(User.enabled.is_(True))
         ).scalar_one()
 
-        recent_rows = session.execute(
-            select(
-                Rom.id,
-                Rom.name,
-                Rom.fs_name_no_ext,
-                Rom.path_cover_s,
-                Platform.slug.label("platform_slug"),
-                Platform.name.label("platform_name"),
-                Rom.created_at,
-            )
-            .join(Platform, Platform.id == Rom.platform_id)
-            .order_by(desc(Rom.created_at), desc(Rom.id))
-            .limit(max(RECENT_GAMES_COUNTS))
-        ).all()
-
-    recent_roms = [
-        {
-            "id": int(row.id),
-            "name": row.name or row.fs_name_no_ext or f"ROM #{row.id}",
-            "platform_slug": row.platform_slug or "",
-            "platform_name": row.platform_name or row.platform_slug or "",
-            "cover_url": _cover_url(row.path_cover_s),
-            "created_at": row.created_at.isoformat() if row.created_at else None,
-        }
-        for row in recent_rows
-    ]
+        recent_roms = _query_recent_roms(session, max(RECENT_GAMES_COUNTS))
 
     return {
         "kpis": {
@@ -107,6 +84,63 @@ def _query_kpis_and_recent() -> dict[str, Any]:
         },
         "recent_roms": recent_roms,
     }
+
+
+def _query_recent_roms(session: Any, limit: int) -> list[dict[str, Any]]:
+    """Fetch the newest unique games, collapsing RomM sibling groups."""
+    recent_roms: list[dict[str, Any]] = []
+    seen_keys: set[tuple[int, int]] = set()
+    offset = 0
+
+    for _ in range(RECENT_ROMS_MAX_BATCHES):
+        rows = session.execute(
+            select(
+                Rom.id,
+                Rom.name,
+                Rom.fs_name_no_ext,
+                Rom.path_cover_s,
+                Platform.slug.label("platform_slug"),
+                Platform.name.label("platform_name"),
+                Rom.created_at,
+                RomSiblingGroup.group_id,
+            )
+            .join(Platform, Platform.id == Rom.platform_id)
+            .outerjoin(RomSiblingGroup, RomSiblingGroup.rom_id == Rom.id)
+            .order_by(desc(Rom.created_at), desc(Rom.id))
+            .offset(offset)
+            .limit(RECENT_ROMS_BATCH_SIZE)
+        ).all()
+
+        if not rows:
+            break
+
+        for row in rows:
+            dedup_key = (
+                (0, int(row.group_id)) if row.group_id is not None else (1, int(row.id))
+            )
+            if dedup_key in seen_keys:
+                continue
+            seen_keys.add(dedup_key)
+            recent_roms.append(
+                {
+                    "id": int(row.id),
+                    "name": row.name or row.fs_name_no_ext or f"ROM #{row.id}",
+                    "platform_slug": row.platform_slug or "",
+                    "platform_name": row.platform_name or row.platform_slug or "",
+                    "cover_url": _cover_url(row.path_cover_s),
+                    "created_at": (
+                        row.created_at.isoformat() if row.created_at else None
+                    ),
+                }
+            )
+            if len(recent_roms) >= limit:
+                return recent_roms
+
+        if len(rows) < RECENT_ROMS_BATCH_SIZE:
+            break
+        offset += RECENT_ROMS_BATCH_SIZE
+
+    return recent_roms
 
 
 async def _cached_kpis_and_recent() -> dict[str, Any]:
