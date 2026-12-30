@@ -51,7 +51,7 @@ const DEFAULT_CONFIG: ArenaConfig = {
   streaming_configured: false,
   streaming_multi_node: false,
   logo_url: null,
-  arena_version: "0.4.3",
+  arena_version: "0.4.4",
 };
 
 function applyThemeAttribute(theme: string): void {

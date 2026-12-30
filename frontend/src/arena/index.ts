@@ -10,7 +10,7 @@ import { startPresenceTracker } from "@/arena/presenceTracker";
 import { useArenaStore } from "@/arena/store";
 import "@/arena/themes/neon.css";
 
-export const ARENA_VERSION = "0.4.3";
+export const ARENA_VERSION = "0.4.4";
 
 export async function initArena(): Promise<void> {
   document.documentElement.dataset.arena = "enabled";

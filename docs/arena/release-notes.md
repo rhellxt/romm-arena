@@ -7,6 +7,7 @@ it up to date are in [GEMINI.md](../../GEMINI.md#release-notes-automatic).
 | Version                   | Date             | Status                      |
 | ------------------------- | ---------------- | --------------------------- |
 | [Unreleased](#unreleased) |                  | In progress                 |
+| [0.4.4](#044)             | 2026-12-30       | Image `0.4.4`, tag `v0.4.4` |
 | [0.4.3](#043)             | 2026-12-28       | Image `0.4.3`, tag `v0.4.3` |
 | [0.4.2](#042)             | 2026-12-24       | Image `0.4.2`, tag `v0.4.2` |
 | [0.4.0](#040)             | 2026-12-24       | Image `0.4.0`, tag `v0.4.0` |
@@ -15,6 +16,14 @@ it up to date are in [GEMINI.md](../../GEMINI.md#release-notes-automatic).
 | [0.1.0-dev](#010-dev)     | 2026-12-20 to 21 | Image `latest` only, no tag |
 
 ## Unreleased
+
+## 0.4.4
+
+2026-12-30. Sibling versions of the same game no longer appear duplicated in the Lobby's recent games list.
+
+- **Lobby, recently added games:** collapse ROMs that share a `rom_sibling_groups` entry into a
+  single card (keeping the newest version) and read in batches until the configured number of unique
+  games is filled ([`3220a5e`](https://github.com/rhellxt/romm-arena/commit/3220a5e)).
 
 ## 0.4.3
 
